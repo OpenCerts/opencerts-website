@@ -146,49 +146,94 @@ export const getNetworkName = (
   return NETWORK_NAME;
 };
 
+/** Builds the verifier for the certificate's network: OpenAttestation (v2/v3) or W3C. */
+const buildVerifier = (certificate: WrappedOrSignedOpenCertsDocument) => {
+  const network = getNetworkName(certificate);
+  const urls = getUrls({ network, isProduction: IS_MAINNET });
+
+  const providerWithFailover = new OAFailoverProvider(urls, network, { shuffle: false });
+  const resolverWithFailover = new Resolver(
+    /**
+     * Regardless of mainnet or testnet, OA only uses mainnet DIDs
+     * As such, resolver should always resolve against a mainnet provider
+     * Specifying a static provider for resolver will also prevent unnecessary "eth_chainId" calls to providers
+     * ✅ did:ethr:0x1245e5b64d785b25057f7438f715f4aa5d965733
+     * ❌ did:ethr:sepolia:0x1245e5b64d785b25057f7438f715f4aa5d965733
+     */
+    getResolver({
+      name: "mainnet",
+      provider: new OAFailoverProvider(
+        [
+          { url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY_RESOLVER}` },
+          { url: `https://eth-mainnet.g.alchemy.com/v2/${process.env.ALCHEMY_API_KEY}` },
+        ],
+        "mainnet",
+        { shuffle: false }
+      ),
+    })
+  );
+
+  const verifiers =
+    isWrappedV2Document(certificate) || isWrappedV3Document(certificate) ? openAttestationVerifiers : w3cVerifiers;
+  return verificationBuilder(verifiers, { provider: providerWithFailover, resolver: resolverWithFailover });
+};
+
+/** The single DOCUMENT_STATUS failure reason, most specific first. */
+const getDocumentStatusError = (fragments: VerificationFragment[]): string => {
+  if (certificateNotIssued(fragments)) return "UNISSUED_CERTIFICATE";
+  if (certificateRevoked(fragments)) return "REVOKED_CERTIFICATE";
+  if (serverError(fragments)) return "SERVER_ERROR";
+  if (invalidArgument(fragments)) return "INVALID_ARGUMENT";
+  if (contractNotFound(fragments)) return "CERTIFICATE_STORE_NOT_FOUND";
+  return "ETHERS_UNHANDLED_ERROR";
+};
+
+/** The error codes reported to Sentry and analytics for a certificate that failed verification. */
+export const getVerificationErrors = (
+  certificate: WrappedOrSignedOpenCertsDocument,
+  fragments: VerificationFragment[]
+): string[] => {
+  if (!isWrappedV2Document(certificate) && !isWrappedV3Document(certificate)) {
+    // A presentation's fragments land on the same three types as a credential's, so the
+    // OpenAttestation checks would report a revoked credential as an unissued certificate.
+    // Report the failure the presentation verifier actually found instead.
+    const presentationFailure = isVerifiablePresentation(certificate) ? matchPresentationFailure(fragments) : undefined;
+    return [presentationFailure ? `PRESENTATION_${presentationFailure.type}` : "INVALID_DOCUMENT"];
+  }
+
+  const errors: string[] = [];
+  if (!isValidOpenCert(fragments, ["DOCUMENT_INTEGRITY"])) errors.push("CERTIFICATE_HASH");
+  if (!isValidOpenCert(fragments, ["DOCUMENT_STATUS"])) errors.push(getDocumentStatusError(fragments));
+  if (!isValidOpenCert(fragments, ["ISSUER_IDENTITY"])) errors.push("ISSUER_IDENTITY");
+  return errors;
+};
+
+const reportVerificationErrors = (certificate: WrappedOrSignedOpenCertsDocument, errors: string[]): void => {
+  captureMessage("Certificate verification failed", {
+    level: "error",
+    tags: {
+      saga: "verifyCertificate",
+      outcome: "invalid_certificate",
+      priority: "low",
+    },
+    extra: { reasons: errors },
+    fingerprint: ["opencerts-verification-failed", ...[...errors].sort((a, b) => a.localeCompare(b, "en"))],
+  });
+  if (isWrappedV2Document(certificate)) {
+    triggerV2ErrorLogging(certificate, errors);
+  } else if (isWrappedV3Document(certificate)) {
+    triggerV3ErrorLogging(certificate, errors);
+  } else {
+    triggerW3CErrorLogging(certificate, errors);
+  }
+};
+
 export function* verifyCertificateSaga({ payload: certificate }: { payload: WrappedOrSignedOpenCertsDocument }) {
   try {
     yield put(verifyingCertificate());
 
-    const network = getNetworkName(certificate);
-    const urls = getUrls({ network, isProduction: IS_MAINNET });
-
-    const providerWithFailover = new OAFailoverProvider(urls, network, { shuffle: false });
-    const resolverWithFailover = new Resolver(
-      /**
-       * Regardless of mainnet or testnet, OA only uses mainnet DIDs
-       * As such, resolver should always resolve against a mainnet provider
-       * Specifying a static provider for resolver will also prevent unnecessary "eth_chainId" calls to providers
-       * ✅ did:ethr:0x1245e5b64d785b25057f7438f715f4aa5d965733
-       * ❌ did:ethr:sepolia:0x1245e5b64d785b25057f7438f715f4aa5d965733
-       */
-      getResolver({
-        name: "mainnet",
-        provider: new OAFailoverProvider(
-          [
-            { url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY_RESOLVER}` },
-            { url: `https://eth-mainnet.g.alchemy.com/v2/${process.env.ALCHEMY_API_KEY}` },
-          ],
-          "mainnet",
-          { shuffle: false }
-        ),
-      })
-    );
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const verify =
-      isWrappedV2Document(certificate) || isWrappedV3Document(certificate)
-        ? verificationBuilder(openAttestationVerifiers, {
-            provider: providerWithFailover,
-            resolver: resolverWithFailover,
-          })
-        : verificationBuilder(w3cVerifiers, {
-            provider: providerWithFailover,
-            resolver: resolverWithFailover,
-          });
-
     // https://github.com/redux-saga/redux-saga/issues/884
-    const fragments: VerificationFragment[] = yield call(verify, certificate);
+    const fragments: VerificationFragment[] = yield call(buildVerifier(certificate), certificate);
     trace(`Verification Status: ${JSON.stringify(fragments)}`);
     yield put(verifyingCertificateCompleted(fragments));
 
@@ -199,61 +244,13 @@ export function* verifyCertificateSaga({ payload: certificate }: { payload: Wrap
 
     if (isValid) {
       Router.push("/viewer");
-    } else {
-      const errors: string[] = [];
-      if (!isValidOpenCert(fragments, ["DOCUMENT_INTEGRITY"])) {
-        errors.push("CERTIFICATE_HASH");
-      }
-
-      if (!isValidOpenCert(fragments, ["DOCUMENT_STATUS"])) {
-        if (certificateNotIssued(fragments)) errors.push("UNISSUED_CERTIFICATE");
-        else if (certificateRevoked(fragments)) errors.push("REVOKED_CERTIFICATE");
-        else if (serverError(fragments)) errors.push("SERVER_ERROR");
-        else if (invalidArgument(fragments)) errors.push("INVALID_ARGUMENT");
-        else if (contractNotFound(fragments)) errors.push("CERTIFICATE_STORE_NOT_FOUND");
-        else errors.push("ETHERS_UNHANDLED_ERROR");
-      }
-
-      if (!isValidOpenCert(fragments, ["ISSUER_IDENTITY"])) {
-        errors.push("ISSUER_IDENTITY");
-      }
-
-      // if the document is not valid
-      if (!isWrappedV2Document(certificate) && !isWrappedV3Document(certificate)) {
-        errors.splice(0, errors.length);
-        // A presentation's fragments land on the same three types as a credential's, so the
-        // checks above would report a revoked credential as an unissued certificate. Report
-        // the failure the presentation verifier actually found instead.
-        const presentationFailure = isVerifiablePresentation(certificate)
-          ? matchPresentationFailure(fragments)
-          : undefined;
-        errors.push(presentationFailure ? `PRESENTATION_${presentationFailure.type}` : "INVALID_DOCUMENT");
-      }
-
-      if (errors.length > 0) {
-        captureMessage("Certificate verification failed", {
-          level: "error",
-          tags: {
-            saga: "verifyCertificate",
-            outcome: "invalid_certificate",
-            priority: "low",
-          },
-          extra: { reasons: errors },
-          fingerprint: ["opencerts-verification-failed", ...[...errors].sort((a, b) => a.localeCompare(b, "en"))],
-        });
-        if (isWrappedV2Document(certificate)) {
-          triggerV2ErrorLogging(certificate, errors);
-        } else if (isWrappedV3Document(certificate)) {
-          triggerV3ErrorLogging(certificate, errors);
-        } else {
-          triggerW3CErrorLogging(certificate, errors);
-        }
-      }
+      return;
     }
+    const errors = getVerificationErrors(certificate, fragments);
+    if (errors.length > 0) reportVerificationErrors(certificate, errors);
   } catch (e) {
     captureException(e, { tags: { saga: "verifyCertificate" } });
-    if (e instanceof Error) yield put(verifyingCertificateErrored(e.message));
-    else yield put(verifyingCertificateErrored(JSON.stringify(e)));
+    yield put(verifyingCertificateErrored(e instanceof Error ? e.message : JSON.stringify(e)));
   }
 }
 
