@@ -27,8 +27,8 @@ export const NavigationBar: React.FunctionComponent = () => {
               <img src="/static/images/opencertslogo.svg" alt="OpenCerts" />
             </Link>
           </div>
-          {navItems.map((n, i) => (
-            <div className="w-full md:w-auto md:pl-8 mb-2 md:mb-0" key={i}>
+          {navItems.map((n) => (
+            <div className="w-full md:w-auto md:pl-8 mb-2 md:mb-0" key={n.id}>
               <Link href={n.path} className={`font-poppins ${router.pathname === n.path ? "text-white" : ""}`}>
                 {n.label}
               </Link>

@@ -18,8 +18,8 @@ export const CollaboratePage: React.FunctionComponent = () => (
     <section className="py-8">
       <div className="container">
         <div className="flex flex-wrap -mx-4">
-          {collaborators.map((collaborator, index) => (
-            <Card key={index} info={[collaborator]} />
+          {collaborators.map((collaborator) => (
+            <Card key={collaborator.id} info={[collaborator]} />
           ))}
         </div>
       </div>

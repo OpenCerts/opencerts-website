@@ -4,8 +4,8 @@ import Partners from "../../constants/PartnerLogo.json";
 export const PartnerSection: React.FunctionComponent = () => (
   <section className="py-12 px-4">
     <div className="flex flex-wrap items-center justify-center">
-      {Partners.map((item, i) => (
-        <div className="w-auto text-center" key={i}>
+      {Partners.map((item) => (
+        <div className="w-auto text-center" key={item.name}>
           <a
             className="inline-block p-4 md:p-8 hover:opacity-75 transition-opacity duration-200 ease-out"
             href={item.link}

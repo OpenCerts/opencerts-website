@@ -48,7 +48,7 @@ export const RegistryPage: React.FunctionComponent = () => {
               return (
                 hasAddress && (
                   <RegistryCard
-                    key={index}
+                    key={group}
                     contact={groups[group]}
                     zIndex={Object.keys(groups).length - index}
                     search={search}
