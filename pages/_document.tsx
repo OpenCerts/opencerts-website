@@ -43,6 +43,7 @@ export default function Document() {
         {process.env.GTM_CONTAINER_ID && (
           <noscript>
             <iframe
+              title="Google Tag Manager"
               src={`https://www.googletagmanager.com/ns.html?id=${process.env.GTM_CONTAINER_ID}`}
               height="0"
               width="0"
