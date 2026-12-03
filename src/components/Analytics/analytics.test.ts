@@ -248,7 +248,7 @@ describe("analytics*", () => {
         sendV2EventCertificateViewedDetailed({ issuer, certificateData, category });
 
         const pushGTMEventMock = (pushGTMEvent as jest.Mock).mock;
-        const gaEventCall = pushGTMEventMock.calls[pushGTMEventMock.calls.length - 1];
+        const gaEventCall = pushGTMEventMock.calls.at(-1);
 
         expect(gaEventCall[0].event).toBe(category);
       });
@@ -284,7 +284,7 @@ describe("analytics*", () => {
         sendV2EventCertificateViewedDetailed({ issuer, certificateData, category });
 
         const pushGTMEventMock = (pushGTMEvent as jest.Mock).mock;
-        const gaEventCall = pushGTMEventMock.calls[pushGTMEventMock.calls.length - 1];
+        const gaEventCall = pushGTMEventMock.calls.at(-1);
 
         expect(gaEventCall[0].event).toBe(category);
       });
@@ -315,7 +315,7 @@ describe("analytics*", () => {
       sendV3EventCertificateViewedDetailed({ certificateData: v3Document, category });
 
       const pushGTMEventMock = (pushGTMEvent as jest.Mock).mock;
-      const gaEventCall = pushGTMEventMock.calls[pushGTMEventMock.calls.length - 1];
+      const gaEventCall = pushGTMEventMock.calls.at(-1);
 
       expect(gaEventCall[0].event).toBe(category);
     });

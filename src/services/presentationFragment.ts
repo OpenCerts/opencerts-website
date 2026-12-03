@@ -67,7 +67,7 @@ export const credentialsAtFault = (reason: string, document?: unknown): { phrase
   });
 
   return {
-    phrase: names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`,
+    phrase: names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`,
     plural: names.length > 1,
   };
 };
