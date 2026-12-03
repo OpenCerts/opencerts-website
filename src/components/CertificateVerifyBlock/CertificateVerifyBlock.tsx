@@ -19,6 +19,15 @@ import { getPresentationHolder, isVerifiablePresentation } from "../../utils/pre
 import { icons } from "../ViewerPageImages";
 import { DetailedCertificateVerifyBlock } from "./DetailedCertificateVerifyBlock";
 
+interface IssuerIdentity {
+  name: string;
+  location: string;
+  from: "registry" | "dns-txt" | "dns-did" | "unknown";
+  // Position in the document's issuers array: fixed and unique, unlike name or location (two
+  // issuers can share a domain), so it is what the rendered list is keyed by.
+  issuerIndex: number;
+}
+
 export const getV2IdentityVerificationText = (
   verificationStatus: VerificationFragment[],
   document: WrappedDocument<v2.OpenAttestationDocument>
@@ -29,7 +38,7 @@ export const getV2IdentityVerificationText = (
   const dnsDidFragment = utils.getOpenAttestationDnsDidIdentityProofFragment(verificationStatus);
 
   const identities = data.issuers
-    .map((issuer, index): { name: string; location: string; from: "registry" | "dns-txt" | "dns-did" | "unknown" } => {
+    .map((issuer, index): IssuerIdentity => {
       // retrieve the issuer identity from the fragment. for each issuer, only one identity must be retrieved
       // 1. check registry fragment and return the location if the fragment is valid
       // 2. otherwise check dns fragment and return the location if the fragment is valid
@@ -44,20 +53,23 @@ export const getV2IdentityVerificationText = (
           name: indexedRegistryFragment.name.toUpperCase(),
           location: issuer.identityProof?.location?.toUpperCase() || "",
           from: "registry",
+          issuerIndex: index,
         };
       else if (ValidDnsTxtVerificationStatus.guard(indexedDnsTxtFragment))
         return {
           name: issuer.name.toUpperCase(),
           location: indexedDnsTxtFragment.location.toUpperCase(),
           from: "dns-txt",
+          issuerIndex: index,
         };
       else if (ValidDnsDidVerificationStatus.guard(indexedDnsDidFragment))
         return {
           name: issuer.name.toUpperCase(),
           location: indexedDnsDidFragment.location.toUpperCase(),
           from: "dns-did",
+          issuerIndex: index,
         };
-      else return { name: "", location: "", from: "unknown" };
+      else return { name: "", location: "", from: "unknown", issuerIndex: index };
     })
     .filter((id) => id.from !== "unknown")
     // sort by registry first. then by location
@@ -81,7 +93,7 @@ export const getV2IdentityVerificationText = (
 
           if (id.location && (id.from === "registry" || isTrusted(id.location)))
             return (
-              <li key={i} {...props}>
+              <li key={id.issuerIndex} {...props}>
                 {id.location}
                 <br />
                 {id.name}
@@ -89,13 +101,13 @@ export const getV2IdentityVerificationText = (
             );
           else if (id.from === "registry")
             return (
-              <li key={i} {...props}>
+              <li key={id.issuerIndex} {...props}>
                 {id.name}
               </li>
             );
           else
             return (
-              <li key={i} {...props}>
+              <li key={id.issuerIndex} {...props}>
                 {id.location}
               </li>
             );
