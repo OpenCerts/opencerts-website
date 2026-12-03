@@ -57,7 +57,7 @@ const DecentralisedRenderer: React.FunctionComponent<DecentralisedRendererProps>
   useImperativeHandle(forwardedRef, () => ({
     print() {
       if (toFrame.current) {
-        const hasPrintTab = templates.filter((template) => template.id === "print").length > 0;
+        const hasPrintTab = templates.some((template) => template.id === "print");
         if (!hasPrintTab) {
           toFrame.current(print());
         } else {

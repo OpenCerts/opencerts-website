@@ -63,7 +63,7 @@ class DropZoneSection extends Component<DropZoneSectionProps> {
     }
   }
   handleDrop(event: DragEvent): void {
-    if (event.dataTransfer && event.dataTransfer.getData(DEMO_CERT)) {
+    if (event.dataTransfer?.getData(DEMO_CERT)) {
       window
         .fetch(DEMO_CERT)
         .then((res) => res.json())

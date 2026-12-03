@@ -121,19 +121,10 @@ export const getNetworkName = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chainId = data.network?.chainId ?? (certificate as any).credentialStatus?.tokenNetwork?.chainId?.toString();
 
-  if (IS_MAINNET) {
-    /* Production Network Whitelist */
-    switch (chainId) {
-      case "137":
-        return "matic";
-    }
-  } else {
-    /* Non-production Network Whitelist */
-    switch (chainId) {
-      case "80002":
-        return { chainId: 80002, name: "amoy" };
-    }
-  }
+  /* Production Network Whitelist */
+  if (IS_MAINNET && chainId === "137") return "matic";
+  /* Non-production Network Whitelist */
+  if (!IS_MAINNET && chainId === "80002") return { chainId: 80002, name: "amoy" };
 
   // A network is specified in the certificate but not in the above whitelist
   if (data.network) {
