@@ -38,12 +38,7 @@ const DraggableDemoCertificate: React.FunctionComponent = () => (
 );
 
 const MobileDemoCertificate: React.FunctionComponent = () => (
-  <button
-    className="button bg-green hover:bg-green-300 mx-auto my-8 block lg:hidden"
-    role="button"
-    draggable="false"
-    id="demoClick"
-  >
+  <button className="button bg-green hover:bg-green-300 mx-auto my-8 block lg:hidden" draggable="false" id="demoClick">
     Click me for a demo certificate!
   </button>
 );
