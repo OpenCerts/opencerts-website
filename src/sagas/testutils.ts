@@ -38,7 +38,6 @@ export class MakeCertUtil {
         merkleRoot: targetHash,
       },
     };
-    return this;
   }
 
   static makeFakeUUID() {
