@@ -4,7 +4,7 @@ import { publicRuntimeConfig } from "./next.config";
 import "@testing-library/jest-dom";
 
 // Jest 26 (jsdom environment) does not include TextEncoder/TextDecoder
-const { TextEncoder, TextDecoder } = require("util");
+const { TextEncoder, TextDecoder } = require("node:util");
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
 

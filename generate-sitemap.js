@@ -11,7 +11,7 @@ The postexport command runs the script post-export.js in my repo, which calls th
     generateSitemap(process.env.PUBLIC_DOMAIN, './out/static/');
 */
 
-const fs = require("fs");
+const fs = require("node:fs");
 
 // Read from the static map that's provided by next
 const { exportPathMap } = require("./next.config");
