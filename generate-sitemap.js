@@ -12,6 +12,7 @@ The postexport command runs the script post-export.js in my repo, which calls th
 */
 
 const fs = require("node:fs");
+const path = require("node:path");
 
 // Read from the static map that's provided by next
 const { exportPathMap } = require("./next.config");
@@ -54,15 +55,12 @@ exports.generateSitemap = async (domain, targetFolder) => {
     throw new Error("No targetFolder provided!");
   }
   const fileName = "sitemap.xml";
-  const writeLocation = `${targetFolder.endsWith("/") ? targetFolder : `${targetFolder}/`}${fileName}`;
+  const writeLocation = path.join(targetFolder, fileName);
 
   const entries = await exportPathMap();
   const pages = Object.entries(entries).map((item) => item[0]);
 
-  const sitemap = `${xmlUrlWrapper(
-    pages.map((page) => xmlUrlNode(domain, page, lastModified)).join(`
-`)
-  )}`;
+  const sitemap = xmlUrlWrapper(pages.map((page) => xmlUrlNode(domain, page, lastModified)).join("\n"));
 
   await fs.promises.writeFile(writeLocation, sitemap);
 };

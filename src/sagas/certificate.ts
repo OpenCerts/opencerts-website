@@ -50,13 +50,18 @@ import { opencertsGetData } from "../utils/utils";
 
 const { trace } = getLogger("saga:certificate");
 
+const getNetworkString = (network: ConstructorParameters<typeof OAFailoverProvider>[1]): string => {
+  if (typeof network === "string") return network;
+  if (typeof network === "number") return network.toString();
+  return network.name;
+};
+
 const getUrls = (options: {
   network: ConstructorParameters<typeof OAFailoverProvider>[1];
   isProduction: boolean;
 }): ConstructorParameters<typeof OAFailoverProvider>[0] => {
   const { network, isProduction } = options;
-  const networkString =
-    typeof network === "string" ? network : typeof network === "number" ? network.toString() : network.name;
+  const networkString = getNetworkString(network);
 
   if (isProduction) {
     /* Production Network Whitelist */

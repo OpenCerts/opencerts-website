@@ -127,6 +127,20 @@ export const getW3CIdentityVerificationText = (document: SignedVerifiableCredent
   return (typeof document?.issuer === "string" ? document?.issuer : document?.issuer?.id)?.toUpperCase();
 };
 
+/** Who issued (or, for a presentation, presented) the document, as shown on the status block. */
+const getIdentityText = (
+  document: WrappedOrSignedOpenCertsDocument,
+  verificationStatus: VerificationFragment[]
+): React.ReactNode => {
+  if (isVerifiablePresentation(document)) return getPresentationHolder(document);
+  if (isWrappedV2Document(document)) return getV2IdentityVerificationText(verificationStatus, document);
+  if (isWrappedV3Document(document)) return getV3IdentityVerificationText(document);
+  if (vc.isSignedDocument(document)) {
+    return getW3CIdentityVerificationText(document as unknown as SignedVerifiableCredential);
+  }
+  return "Unknown";
+};
+
 interface SimpleVerifyBlockProps {
   detailedViewVisible: boolean;
   verificationStatus: VerificationFragment[];
@@ -165,17 +179,7 @@ const SimpleVerifyBlock: React.FunctionComponent<SimpleVerifyBlockProps> = (prop
               single unbroken identity — every did: issuer or holder — overflowed the frame and
               ran under the arrow. break-words leaves a domain name intact and breaks only what
               cannot fit on a line of its own. */}
-          <div className="break-all md:break-words">
-            {isVerifiablePresentation(props.document)
-              ? getPresentationHolder(props.document)
-              : isWrappedV2Document(props.document)
-              ? getV2IdentityVerificationText(props.verificationStatus, props.document)
-              : isWrappedV3Document(props.document)
-              ? getV3IdentityVerificationText(props.document)
-              : vc.isSignedDocument(props.document)
-              ? getW3CIdentityVerificationText(props.document as unknown as SignedVerifiableCredential)
-              : "Unknown"}
-          </div>
+          <div className="break-all md:break-words">{getIdentityText(props.document, props.verificationStatus)}</div>
         </h1>
         <div className="px-2 w-auto">
           <div className="transform rotate-90 xl:rotate-0">{icons.arrow()}</div>
