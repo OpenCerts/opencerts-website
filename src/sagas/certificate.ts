@@ -41,19 +41,11 @@ import {
 } from "../reducers/certificate.slice";
 import { sendEmail } from "../services/email";
 import { OAFailoverProvider } from "../services/failover-provider";
-import {
-  certificateNotIssued,
-  certificateRevoked,
-  contractNotFound,
-  invalidArgument,
-  serverError,
-} from "../services/fragment";
 import { generateLink } from "../services/link";
-import { matchPresentationFailure } from "../services/presentationFragment";
 import { pushVerificationEvent } from "../services/verificationAnalytics";
+import { getVerificationErrors } from "../services/verificationErrors";
 import { WrappedOrSignedOpenCertsDocument, isEncrypted } from "../shared";
 import { getLogger } from "../utils/logger";
-import { isVerifiablePresentation } from "../utils/presentation";
 import { opencertsGetData } from "../utils/utils";
 
 const { trace } = getLogger("saga:certificate");
@@ -176,36 +168,6 @@ const buildVerifier = (certificate: WrappedOrSignedOpenCertsDocument) => {
   const verifiers =
     isWrappedV2Document(certificate) || isWrappedV3Document(certificate) ? openAttestationVerifiers : w3cVerifiers;
   return verificationBuilder(verifiers, { provider: providerWithFailover, resolver: resolverWithFailover });
-};
-
-/** The single DOCUMENT_STATUS failure reason, most specific first. */
-const getDocumentStatusError = (fragments: VerificationFragment[]): string => {
-  if (certificateNotIssued(fragments)) return "UNISSUED_CERTIFICATE";
-  if (certificateRevoked(fragments)) return "REVOKED_CERTIFICATE";
-  if (serverError(fragments)) return "SERVER_ERROR";
-  if (invalidArgument(fragments)) return "INVALID_ARGUMENT";
-  if (contractNotFound(fragments)) return "CERTIFICATE_STORE_NOT_FOUND";
-  return "ETHERS_UNHANDLED_ERROR";
-};
-
-/** The error codes reported to Sentry and analytics for a certificate that failed verification. */
-export const getVerificationErrors = (
-  certificate: WrappedOrSignedOpenCertsDocument,
-  fragments: VerificationFragment[]
-): string[] => {
-  if (!isWrappedV2Document(certificate) && !isWrappedV3Document(certificate)) {
-    // A presentation's fragments land on the same three types as a credential's, so the
-    // OpenAttestation checks would report a revoked credential as an unissued certificate.
-    // Report the failure the presentation verifier actually found instead.
-    const presentationFailure = isVerifiablePresentation(certificate) ? matchPresentationFailure(fragments) : undefined;
-    return [presentationFailure ? `PRESENTATION_${presentationFailure.type}` : "INVALID_DOCUMENT"];
-  }
-
-  const errors: string[] = [];
-  if (!isValidOpenCert(fragments, ["DOCUMENT_INTEGRITY"])) errors.push("CERTIFICATE_HASH");
-  if (!isValidOpenCert(fragments, ["DOCUMENT_STATUS"])) errors.push(getDocumentStatusError(fragments));
-  if (!isValidOpenCert(fragments, ["ISSUER_IDENTITY"])) errors.push("ISSUER_IDENTITY");
-  return errors;
 };
 
 const reportVerificationErrors = (certificate: WrappedOrSignedOpenCertsDocument, errors: string[]): void => {

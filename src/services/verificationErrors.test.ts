@@ -1,15 +1,9 @@
 import { isValidOpenCert, isWrappedV2Document, isWrappedV3Document } from "@trustvc/trustvc";
-import {
-  certificateNotIssued,
-  certificateRevoked,
-  contractNotFound,
-  invalidArgument,
-  serverError,
-} from "../services/fragment";
-import { matchPresentationFailure } from "../services/presentationFragment";
 import { WrappedOrSignedOpenCertsDocument } from "../shared";
 import { isVerifiablePresentation } from "../utils/presentation";
-import { getVerificationErrors } from "./certificate";
+import { certificateNotIssued, certificateRevoked, contractNotFound, invalidArgument, serverError } from "./fragment";
+import { matchPresentationFailure } from "./presentationFragment";
+import { getVerificationErrors } from "./verificationErrors";
 
 jest.mock("@trustvc/trustvc", () => ({
   ...jest.requireActual("@trustvc/trustvc"),
@@ -17,8 +11,8 @@ jest.mock("@trustvc/trustvc", () => ({
   isWrappedV2Document: jest.fn(),
   isWrappedV3Document: jest.fn(),
 }));
-jest.mock("../services/fragment");
-jest.mock("../services/presentationFragment");
+jest.mock("./fragment");
+jest.mock("./presentationFragment");
 jest.mock("../utils/presentation");
 
 // Jest 26 has no jest.mocked
