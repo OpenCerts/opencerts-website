@@ -39,9 +39,36 @@ const verify = (document: unknown) =>
 
 jest.setTimeout(60_000);
 
+// Pin `Date` to 2026-12-01 (timers and network stay real). The not-yet-valid fixtures are signed
+// with validFrom 2027-01-01 (credential) and 2030-01-01 (presentation) and cannot be edited, so
+// against the real clock those cases would start failing on 2027-01-01.
+const PINNED_NOW = new Date("2026-12-01T00:00:00Z").getTime();
+const RealDate = Date;
+class PinnedDate extends RealDate {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  constructor(...args: any[]) {
+    super(...((args.length ? args : [PINNED_NOW]) as [number]));
+  }
+  static now(): number {
+    return PINNED_NOW;
+  }
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return value instanceof RealDate;
+  }
+}
+
 const { TYPES } = errorMessages;
 
 describe("verifiable presentation verification", () => {
+  // eslint-disable-next-line jest/no-hooks
+  beforeAll(() => {
+    global.Date = PinnedDate as DateConstructor;
+  });
+  // eslint-disable-next-line jest/no-hooks
+  afterAll(() => {
+    global.Date = RealDate;
+  });
+
   describe.each([
     ["single_credential", singleCredential],
     ["two_credentials", twoCredentials],
