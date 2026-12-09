@@ -1,4 +1,6 @@
 import {
+  errorMessages,
+  fragments as trustvcFragments,
   SchemaId,
   VerificationFragment,
   InvalidVerificationFragment,
@@ -7,6 +9,7 @@ import {
   v3,
 } from "@trustvc/trustvc";
 import dnsDidV2Signed from "../components/tests/fixture/dns-did-signed.json";
+import twoCredentials from "../components/tests/fixture/presentations/valid/two_credentials.json";
 import { ANALYTICS_EVENTS } from "../constants/analyticsEvents";
 import dnsDidV3Signed from "../integration/v3/fixture/dns-did-signed.json";
 import { WrappedOrSignedOpenCertsDocument } from "../shared";
@@ -632,6 +635,23 @@ describe("getErrorCode", () => {
       makeValidFragment("ISSUER_IDENTITY", "w3cIssuerIdentity"),
     ];
     expect(getErrorCode(w3cDocWithDidWeb, onlyIntegrityFail)).toBe("INVALID_DOCUMENT");
+  });
+
+  it("returns trustvc's own type key, unprefixed, for a failed presentation", () => {
+    const { W3CVpCode } = trustvcFragments as unknown as { W3CVpCode: Record<string, number> };
+    const revoked = [
+      {
+        ...makeInvalidFragment("DOCUMENT_STATUS", "W3CVpCredentialStatus", {
+          code: W3CVpCode.CREDENTIAL_REVOKED,
+          codeString: "x",
+          message: "y",
+        }),
+        data: { credentialIndices: [0] },
+      },
+    ];
+    expect(getErrorCode(twoCredentials as unknown as WrappedOrSignedOpenCertsDocument, revoked)).toBe(
+      errorMessages.TYPES.CREDENTIAL_REVOKED
+    );
   });
 
   it("returns 'ETHERS_UNHANDLED_ERROR' as fallback for unknown DOCUMENT_STATUS failure", () => {
