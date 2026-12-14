@@ -1,5 +1,7 @@
 export const TYPES = {
   REVOKED: "REVOKED",
+  SUSPENDED: "SUSPENDED",
+  STATUS_UNAVAILABLE: "STATUS_UNAVAILABLE",
   ISSUED: "ISSUED",
   HASH: "HASH",
   IDENTITY: "IDENTITY",
@@ -16,6 +18,16 @@ export const MESSAGES = {
     successTitle: "Certificate has not been revoked",
     failureMessage:
       "This certificate has been revoked by your issuing institution. Please contact your issuing institution for more details.",
+  },
+  [TYPES.SUSPENDED]: {
+    failureTitle: "Certificate has been suspended",
+    failureMessage:
+      "This certificate has been suspended by your issuing institution. Please contact your issuing institution for more details.",
+  },
+  [TYPES.STATUS_UNAVAILABLE]: {
+    failureTitle: "Unable to check certificate status",
+    failureMessage:
+      "We could not check whether this certificate has been revoked or suspended. Please try again later. If this issue persists, contact your issuing institution.",
   },
   [TYPES.ISSUED]: {
     failureTitle: "Certificate not issued",

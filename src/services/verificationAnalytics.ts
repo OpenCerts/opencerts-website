@@ -12,7 +12,14 @@ import { DEPLOY_ENV } from "../config";
 import { ANALYTICS_EVENTS } from "../constants/analyticsEvents";
 import { WrappedOrSignedOpenCertsDocument } from "../shared";
 import { getPresentationHolder, isVerifiablePresentation } from "../utils/presentation";
-import { certificateNotIssued, certificateRevoked, contractNotFound, invalidArgument, serverError } from "./fragment";
+import {
+  certificateNotIssued,
+  certificateRevoked,
+  contractNotFound,
+  getW3CCredentialStatusErrorCode,
+  invalidArgument,
+  serverError,
+} from "./fragment";
 import { GTMEvent, pushGTMEvent } from "./gtm";
 import { matchPresentationFailure } from "./presentationFragment";
 
@@ -167,14 +174,18 @@ export const getErrorCode = (
 ): string | undefined => {
   if (isValid) return undefined;
 
-  // W3C VC failures map to a single catch-all code, matching existing saga behaviour.
+  // W3C VC failures map to their status failure where there is one, else a catch-all code,
+  // matching the saga.
   // A presentation reports which of its own failures occurred, since the credential-shaped
   // checks below would mislabel it.
   if (!isWrappedV2Document(certificate) && !isWrappedV3Document(certificate)) {
     const presentationFailure = isVerifiablePresentation(certificate) ? matchPresentationFailure(fragments) : undefined;
     // trustvc's own type keys already carry their subject — PRESENTATION_UNSIGNED,
     // CREDENTIAL_REVOKED — so prefixing again would report PRESENTATION_PRESENTATION_UNSIGNED.
-    return presentationFailure ? presentationFailure.type : "INVALID_DOCUMENT";
+    if (presentationFailure) return presentationFailure.type;
+    // A single credential reports its status failure — revoked, suspended, or status unavailable —
+    // and falls back to the catch-all code otherwise.
+    return getW3CCredentialStatusErrorCode(fragments) ?? "INVALID_DOCUMENT";
   }
 
   const errors: string[] = [];

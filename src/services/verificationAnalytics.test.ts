@@ -637,6 +637,25 @@ describe("getErrorCode", () => {
     expect(getErrorCode(w3cDocWithDidWeb, onlyIntegrityFail)).toBe("INVALID_DOCUMENT");
   });
 
+  it.each([
+    ["revoked", "INVALID", 11, "REVOKED_CERTIFICATE"],
+    ["suspended", "INVALID", 12, "SUSPENDED_CERTIFICATE"],
+    ["revoked and suspended", "INVALID", 101, "REVOKED_CERTIFICATE"],
+    ["status unavailable", "ERROR", 4, "CERTIFICATE_STATUS_UNAVAILABLE"],
+  ])("returns the status failure for a %s W3C VC", (_label, status, code, expected) => {
+    const fragments = [
+      makeValidFragment("DOCUMENT_INTEGRITY", "EcdsaW3CSignatureIntegrity"),
+      {
+        name: "W3CCredentialStatus",
+        type: "DOCUMENT_STATUS",
+        status,
+        reason: { code, codeString: "x", message: "y" },
+      } as unknown as VerificationFragment,
+      makeValidFragment("ISSUER_IDENTITY", "W3CIssuerIdentity"),
+    ];
+    expect(getErrorCode(w3cDocWithDidWeb, fragments)).toBe(expected);
+  });
+
   it("returns trustvc's own type key, unprefixed, for a failed presentation", () => {
     const { W3CVpCode } = trustvcFragments as unknown as { W3CVpCode: Record<string, number> };
     const revoked = [

@@ -1,3 +1,4 @@
+import { captureMessage } from "@sentry/nextjs";
 import { errorMessages, fragments as trustvcFragments, VerificationFragment } from "@trustvc/trustvc";
 import { put, select } from "redux-saga/effects";
 import { triggerW3CErrorLogging } from "../components/Analytics";
@@ -114,6 +115,7 @@ describe("sagas/certificate", () => {
     // eslint-disable-next-line jest/no-hooks
     beforeEach(() => {
       (triggerW3CErrorLogging as jest.Mock).mockClear();
+      (captureMessage as jest.Mock).mockClear();
     });
 
     it("reports a failed presentation by trustvc's own type key, without a PRESENTATION_ prefix", () => {
@@ -139,6 +141,31 @@ describe("sagas/certificate", () => {
       ] as unknown as VerificationFragment[];
       runWith(credential, fragments);
       expect(triggerW3CErrorLogging).toHaveBeenCalledWith(credential, ["INVALID_DOCUMENT"]);
+    });
+
+    it.each([
+      ["revoked", "INVALID", 11, "REVOKED_CERTIFICATE"],
+      ["suspended", "INVALID", 12, "SUSPENDED_CERTIFICATE"],
+      ["revoked and suspended", "INVALID", 101, "REVOKED_CERTIFICATE"],
+      ["status unavailable", "ERROR", 4, "CERTIFICATE_STATUS_UNAVAILABLE"],
+    ])("reports a %s W3C credential by its status failure", (_label, status, code, expected) => {
+      const credential = twoCredentials.verifiableCredential[0];
+      const fragments = [
+        { name: "EcdsaW3CSignatureIntegrity", type: "DOCUMENT_INTEGRITY", status: "VALID", data: true },
+        {
+          name: "W3CCredentialStatus",
+          type: "DOCUMENT_STATUS",
+          status,
+          reason: { code, codeString: "x", message: "y" },
+        },
+        { name: "W3CIssuerIdentity", type: "ISSUER_IDENTITY", status: "VALID", data: true },
+      ] as unknown as VerificationFragment[];
+      runWith(credential, fragments);
+      expect(triggerW3CErrorLogging).toHaveBeenCalledWith(credential, [expected]);
+      expect(captureMessage).toHaveBeenCalledWith(
+        "Certificate verification failed",
+        expect.objectContaining({ extra: { reasons: [expected] } })
+      );
     });
   });
 });
