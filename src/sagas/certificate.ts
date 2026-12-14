@@ -45,6 +45,7 @@ import {
   certificateNotIssued,
   certificateRevoked,
   contractNotFound,
+  getW3CCredentialStatusErrorCode,
   invalidArgument,
   serverError,
 } from "../services/fragment";
@@ -229,7 +230,13 @@ export function* verifyCertificateSaga({ payload: certificate }: { payload: Wrap
           : undefined;
         // trustvc's own type keys already carry their subject — PRESENTATION_UNSIGNED,
         // CREDENTIAL_REVOKED — so prefixing again would report PRESENTATION_PRESENTATION_UNSIGNED.
-        errors.push(presentationFailure ? presentationFailure.type : "INVALID_DOCUMENT");
+        // A single credential reports its status failure — revoked, suspended, or status unavailable —
+        // rather than the catch-all code.
+        errors.push(
+          presentationFailure
+            ? presentationFailure.type
+            : getW3CCredentialStatusErrorCode(fragments) ?? "INVALID_DOCUMENT"
+        );
       }
 
       if (errors.length > 0) {
