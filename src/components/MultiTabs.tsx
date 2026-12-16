@@ -80,7 +80,7 @@ const MultiTabs: React.FunctionComponent<MultiTabsProps> = ({
               >
                 {templates && templates.length > 0
                   ? templates.map((template, idx) => (
-                      <li key={idx} className="w-auto mr-2 max-w-xs">
+                      <li key={template.id} className="w-auto mr-2 max-w-xs">
                         <button
                           type="button"
                           ref={(element) => {

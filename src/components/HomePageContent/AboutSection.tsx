@@ -57,8 +57,8 @@ export const AboutSection: React.FunctionComponent = () => {
         <div className="container">
           <h2 className="font-poppins mb-12 pl-8 border-l-4 border-orange">How it works</h2>
           <div className="bg-white rounded shadow-md p-8">
-            {howitworks.map((item, i) => (
-              <div key={i} className="flex flex-wrap items-center justify-center py-8">
+            {howitworks.map((item) => (
+              <div key={item.key} className="flex flex-wrap items-center justify-center py-8">
                 <div className="w-auto">{aboutImages[item.key]()}</div>
                 <div className="w-full lg:w-2/5 mt-4 lg:ml-8 lg:mt-0">
                   <p>{item.text}</p>

@@ -1,5 +1,6 @@
 import {
   VerificationFragment,
+  WrappedDocument,
   getDataV2,
   isValidOpenCert,
   isWrappedV2Document,
@@ -12,9 +13,8 @@ import { DEPLOY_ENV } from "../config";
 import { ANALYTICS_EVENTS } from "../constants/analyticsEvents";
 import { WrappedOrSignedOpenCertsDocument } from "../shared";
 import { getPresentationHolder, isVerifiablePresentation } from "../utils/presentation";
-import { certificateNotIssued, certificateRevoked, contractNotFound, invalidArgument, serverError } from "./fragment";
 import { GTMEvent, pushGTMEvent } from "./gtm";
-import { matchPresentationFailure } from "./presentationFragment";
+import { getVerificationErrors } from "./verificationErrors";
 
 export type DocumentSchema = "OA v2" | "OA v3" | "W3C VC" | "W3C VP";
 export type IssuerMethod = "Registry" | "DNS-TXT" | "DNS-DID" | "DID:WEB" | "unknown";
@@ -26,7 +26,8 @@ export interface DocumentVerificationEvent extends GTMEvent {
   environment: string;
   document_schema: DocumentSchema;
   issuer_method: IssuerMethod;
-  issuer_identity: string;
+  issuer_identity?: string;
+  issuer_name: string;
   signing_algorithm: SigningAlgorithm;
   verification_result: VerificationResult;
   error_code?: string;
@@ -51,22 +52,27 @@ export const getDocumentSchema = (certificate: WrappedOrSignedOpenCertsDocument)
   return "W3C VC";
 };
 
+const getV2IssuerMethod = (certificate: WrappedDocument<v2.OpenAttestationDocument>): IssuerMethod => {
+  const issuer = getDataV2(certificate).issuers[0];
+  const type = issuer?.identityProof?.type;
+  if (type === v2.IdentityProofType.DNSTxt) return "DNS-TXT";
+  if (type === v2.IdentityProofType.DNSDid) return "DNS-DID";
+  // Legacy OpenCerts issuers use a bare DID identity proof (no DNS record) and are
+  // trusted instead by having their document/certificate store on the gated OpenCerts registry.
+  const documentStore = issuer?.certificateStore ?? issuer?.documentStore;
+  return documentStore && isInRegistry(documentStore) ? "Registry" : "unknown";
+};
+
+/** W3C VC: derive from the DID method in the issuer field. */
+const getW3CIssuerMethod = (certificate: WrappedOrSignedOpenCertsDocument): IssuerMethod => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const issuer = (certificate as any).issuer;
+  const issuerId: string = typeof issuer === "string" ? issuer : issuer?.id ?? "";
+  return issuerId.startsWith("did:web:") ? "DID:WEB" : "unknown";
+};
+
 export const getIssuerMethod = (certificate: WrappedOrSignedOpenCertsDocument): IssuerMethod => {
-  if (isWrappedV2Document(certificate)) {
-    const issuer = getDataV2(certificate).issuers[0];
-    const type = issuer?.identityProof?.type;
-    if (type === v2.IdentityProofType.DNSTxt) return "DNS-TXT";
-    if (type === v2.IdentityProofType.DNSDid) return "DNS-DID";
-    if (issuer && (issuer.certificateStore || issuer.documentStore)) {
-      // Legacy OpenCerts issuers use a bare DID identity proof (no DNS record) and are
-      // trusted instead by having their document/certificate store on the gated OpenCerts registry.
-      const documentStore = issuer.certificateStore ?? issuer.documentStore ?? "";
-      if (documentStore && isInRegistry(documentStore)) {
-        return "Registry";
-      }
-    }
-    return "unknown";
-  }
+  if (isWrappedV2Document(certificate)) return getV2IssuerMethod(certificate);
   if (isWrappedV3Document(certificate)) {
     return certificate.openAttestationMetadata.identityProof.type === v3.IdentityProofType.DNSDid
       ? "DNS-DID"
@@ -77,13 +83,7 @@ export const getIssuerMethod = (certificate: WrappedOrSignedOpenCertsDocument): 
   if (isVerifiablePresentation(certificate)) {
     return getPresentationHolder(certificate).toLowerCase().startsWith("did:web:") ? "DID:WEB" : "unknown";
   }
-
-  // W3C VC: derive from the DID method in the issuer field
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const issuer = (certificate as any).issuer;
-  const issuerId: string = typeof issuer === "string" ? issuer : issuer?.id ?? "";
-  if (issuerId.startsWith("did:web:")) return "DID:WEB";
-  return "unknown";
+  return getW3CIssuerMethod(certificate);
 };
 
 export const getIssuerIdentity = (certificate: WrappedOrSignedOpenCertsDocument): string => {
@@ -108,6 +108,43 @@ export const getIssuerIdentity = (certificate: WrappedOrSignedOpenCertsDocument)
   return typeof issuer === "string" ? issuer : issuer?.id ?? "";
 };
 
+/** Sent as issuer_name when the document has no display name. */
+export const ISSUER_NAME_NOT_PRESENT = "not present in document";
+
+/** Display name on an issuer object. A DID string, or a missing name, returns "". */
+export const issuerDisplayName = (issuer: unknown): string => {
+  if (!issuer || typeof issuer !== "object") return "";
+  const name = (issuer as { name?: unknown }).name;
+  return typeof name === "string" ? name.trim() : "";
+};
+
+/** Name to report. A missing name is labeled instead of being left blank. */
+export const issuerNameForReport = (issuer: unknown): string => issuerDisplayName(issuer) || ISSUER_NAME_NOT_PRESENT;
+
+/**
+ * Display name written on the document. Identity stays the registry name or the
+ * DNS/DID proof; this is issuers[0].name (v2) or issuer.name (v3 / W3C).
+ */
+export const getIssuerName = (certificate: WrappedOrSignedOpenCertsDocument): string => {
+  if (isWrappedV2Document(certificate)) {
+    return issuerDisplayName(getDataV2(certificate).issuers[0]);
+  }
+  if (isWrappedV3Document(certificate)) {
+    return issuerDisplayName(certificate.issuer);
+  }
+  // A presentation is asserted by its holder and has no issuer name of its own.
+  if (isVerifiablePresentation(certificate)) return "";
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return issuerDisplayName((certificate as any).issuer);
+};
+
+/** Blank values are omitted so GTM does not record an empty issuer name. */
+const omitBlank = (value: string | undefined | null): string | undefined => {
+  const trimmed = value?.trim();
+  return trimmed || undefined;
+};
+
 export const getSigningAlgorithm = (
   certificate: WrappedOrSignedOpenCertsDocument,
   fragments: VerificationFragment[]
@@ -128,29 +165,7 @@ export const getErrorCode = (
   isValid: boolean = isValidOpenCert(fragments)
 ): string | undefined => {
   if (isValid) return undefined;
-
-  // W3C VC failures map to a single catch-all code, matching existing saga behaviour.
-  // A presentation reports which of its own failures occurred, since the credential-shaped
-  // checks below would mislabel it.
-  if (!isWrappedV2Document(certificate) && !isWrappedV3Document(certificate)) {
-    const presentationFailure = isVerifiablePresentation(certificate) ? matchPresentationFailure(fragments) : undefined;
-    return presentationFailure ? `PRESENTATION_${presentationFailure.type}` : "INVALID_DOCUMENT";
-  }
-
-  const errors: string[] = [];
-  if (!isValidOpenCert(fragments, ["DOCUMENT_INTEGRITY"])) errors.push("CERTIFICATE_HASH");
-
-  if (!isValidOpenCert(fragments, ["DOCUMENT_STATUS"])) {
-    if (certificateNotIssued(fragments)) errors.push("UNISSUED_CERTIFICATE");
-    else if (certificateRevoked(fragments)) errors.push("REVOKED_CERTIFICATE");
-    else if (serverError(fragments)) errors.push("SERVER_ERROR");
-    else if (invalidArgument(fragments)) errors.push("INVALID_ARGUMENT");
-    else if (contractNotFound(fragments)) errors.push("CERTIFICATE_STORE_NOT_FOUND");
-    else errors.push("ETHERS_UNHANDLED_ERROR");
-  }
-
-  if (!isValidOpenCert(fragments, ["ISSUER_IDENTITY"])) errors.push("ISSUER_IDENTITY");
-
+  const errors = getVerificationErrors(certificate, fragments);
   return errors.length > 0 ? errors.join(",") : undefined;
 };
 
@@ -171,10 +186,12 @@ export const buildVerificationEvent = (
     environment: DEPLOY_ENV,
     document_schema: getDocumentSchema(certificate),
     issuer_method: getIssuerMethod(certificate),
-    issuer_identity: getIssuerIdentity(certificate),
+    issuer_name: omitBlank(getIssuerName(certificate)) ?? ISSUER_NAME_NOT_PRESENT,
     signing_algorithm: getSigningAlgorithm(certificate, fragments),
     verification_result: verificationResult,
   };
+  const issuerIdentity = omitBlank(getIssuerIdentity(certificate));
+  if (issuerIdentity) payload.issuer_identity = issuerIdentity;
   payload.error_code = errorCode;
   return payload;
 };

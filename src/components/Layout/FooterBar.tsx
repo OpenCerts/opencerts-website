@@ -11,9 +11,7 @@ export const FooterBar: React.FunctionComponent = () => (
           <p className="font-poppins font-bold mb-2">Support</p>
           <ul className="text-sm">
             <li>
-              <Link legacyBehavior href="/faq">
-                <a>FAQ</a>
-              </Link>
+              <Link href="/faq">FAQ</Link>
             </li>
             <li>
               <a href="https://github.com/OpenCerts" target="_blank" rel="noopener noreferrer">
@@ -31,18 +29,14 @@ export const FooterBar: React.FunctionComponent = () => (
           <p className="font-poppins font-bold mb-2">Legal</p>
           <ul className="text-sm">
             <li>
-              <Link legacyBehavior href="/privacy">
-                <a>Privacy Policy</a>
-              </Link>
+              <Link href="/privacy">Privacy Policy</Link>
             </li>
             <li>
-              <Link legacyBehavior href="/terms">
-                <a>Terms of Use</a>
-              </Link>
+              <Link href="/terms">Terms of Use</Link>
             </li>
             <li>
-              <Link legacyBehavior href="/collaborator">
-                <a className="sm:whitespace-nowrap">Collaborator Terms and Conditions</a>
+              <Link href="/collaborator" className="sm:whitespace-nowrap">
+                Collaborator Terms and Conditions
               </Link>
             </li>
           </ul>

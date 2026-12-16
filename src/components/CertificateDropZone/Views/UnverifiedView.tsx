@@ -52,8 +52,8 @@ const DetailedErrors: React.FunctionComponent<DetailedErrorsProps> = ({ verifica
       errors.push(TYPES.ETHERS_UNHANDLED_ERROR);
     }
   }
-  const renderedError = errors.map((errorType, index) => (
-    <div data-testid="invalid-message" className="text-pink mt-4 mb-8" key={index}>
+  const renderedError = errors.map((errorType) => (
+    <div data-testid="invalid-message" className="text-pink mt-4 mb-8" key={errorType}>
       <p className="text-md font-bold">{MESSAGES[errorType].failureTitle}</p>
       <p>{MESSAGES[errorType].failureMessage}</p>
     </div>

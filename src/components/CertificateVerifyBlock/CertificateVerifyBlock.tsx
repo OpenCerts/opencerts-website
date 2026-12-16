@@ -19,6 +19,15 @@ import { getPresentationHolder, isVerifiablePresentation } from "../../utils/pre
 import { icons } from "../ViewerPageImages";
 import { DetailedCertificateVerifyBlock } from "./DetailedCertificateVerifyBlock";
 
+interface IssuerIdentity {
+  name: string;
+  location: string;
+  from: "registry" | "dns-txt" | "dns-did" | "unknown";
+  // Position in the document's issuers array: fixed and unique, unlike name or location (two
+  // issuers can share a domain), so it is what the rendered list is keyed by.
+  issuerIndex: number;
+}
+
 export const getV2IdentityVerificationText = (
   verificationStatus: VerificationFragment[],
   document: WrappedDocument<v2.OpenAttestationDocument>
@@ -29,7 +38,7 @@ export const getV2IdentityVerificationText = (
   const dnsDidFragment = utils.getOpenAttestationDnsDidIdentityProofFragment(verificationStatus);
 
   const identities = data.issuers
-    .map((issuer, index): { name: string; location: string; from: "registry" | "dns-txt" | "dns-did" | "unknown" } => {
+    .map((issuer, index): IssuerIdentity => {
       // retrieve the issuer identity from the fragment. for each issuer, only one identity must be retrieved
       // 1. check registry fragment and return the location if the fragment is valid
       // 2. otherwise check dns fragment and return the location if the fragment is valid
@@ -44,20 +53,23 @@ export const getV2IdentityVerificationText = (
           name: indexedRegistryFragment.name.toUpperCase(),
           location: issuer.identityProof?.location?.toUpperCase() || "",
           from: "registry",
+          issuerIndex: index,
         };
       else if (ValidDnsTxtVerificationStatus.guard(indexedDnsTxtFragment))
         return {
           name: issuer.name.toUpperCase(),
           location: indexedDnsTxtFragment.location.toUpperCase(),
           from: "dns-txt",
+          issuerIndex: index,
         };
       else if (ValidDnsDidVerificationStatus.guard(indexedDnsDidFragment))
         return {
           name: issuer.name.toUpperCase(),
           location: indexedDnsDidFragment.location.toUpperCase(),
           from: "dns-did",
+          issuerIndex: index,
         };
-      else return { name: "", location: "", from: "unknown" };
+      else return { name: "", location: "", from: "unknown", issuerIndex: index };
     })
     .filter((id) => id.from !== "unknown")
     // sort by registry first. then by location
@@ -81,7 +93,7 @@ export const getV2IdentityVerificationText = (
 
           if (id.location && (id.from === "registry" || isTrusted(id.location)))
             return (
-              <li key={i} {...props}>
+              <li key={id.issuerIndex} {...props}>
                 {id.location}
                 <br />
                 {id.name}
@@ -89,13 +101,13 @@ export const getV2IdentityVerificationText = (
             );
           else if (id.from === "registry")
             return (
-              <li key={i} {...props}>
+              <li key={id.issuerIndex} {...props}>
                 {id.name}
               </li>
             );
           else
             return (
-              <li key={i} {...props}>
+              <li key={id.issuerIndex} {...props}>
                 {id.location}
               </li>
             );
@@ -113,6 +125,20 @@ export const getV3IdentityVerificationText = (document: WrappedDocument<v3.OpenA
 
 export const getW3CIdentityVerificationText = (document: SignedVerifiableCredential): string => {
   return (typeof document?.issuer === "string" ? document?.issuer : document?.issuer?.id)?.toUpperCase();
+};
+
+/** Who issued (or, for a presentation, presented) the document, as shown on the status block. */
+const getIdentityText = (
+  document: WrappedOrSignedOpenCertsDocument,
+  verificationStatus: VerificationFragment[]
+): React.ReactNode => {
+  if (isVerifiablePresentation(document)) return getPresentationHolder(document);
+  if (isWrappedV2Document(document)) return getV2IdentityVerificationText(verificationStatus, document);
+  if (isWrappedV3Document(document)) return getV3IdentityVerificationText(document);
+  if (vc.isSignedDocument(document)) {
+    return getW3CIdentityVerificationText(document as unknown as SignedVerifiableCredential);
+  }
+  return "Unknown";
 };
 
 interface SimpleVerifyBlockProps {
@@ -153,17 +179,7 @@ const SimpleVerifyBlock: React.FunctionComponent<SimpleVerifyBlockProps> = (prop
               single unbroken identity — every did: issuer or holder — overflowed the frame and
               ran under the arrow. break-words leaves a domain name intact and breaks only what
               cannot fit on a line of its own. */}
-          <div className="break-all md:break-words">
-            {isVerifiablePresentation(props.document)
-              ? getPresentationHolder(props.document)
-              : isWrappedV2Document(props.document)
-              ? getV2IdentityVerificationText(props.verificationStatus, props.document)
-              : isWrappedV3Document(props.document)
-              ? getV3IdentityVerificationText(props.document)
-              : vc.isSignedDocument(props.document)
-              ? getW3CIdentityVerificationText(props.document as unknown as SignedVerifiableCredential)
-              : "Unknown"}
-          </div>
+          <div className="break-all md:break-words">{getIdentityText(props.document, props.verificationStatus)}</div>
         </h1>
         <div className="px-2 w-auto">
           <div className="transform rotate-90 xl:rotate-0">{icons.arrow()}</div>

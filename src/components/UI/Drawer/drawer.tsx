@@ -35,7 +35,7 @@ export class Drawer extends Component<DrawerProps, DrawerState> {
         className={`cursor-pointer w-full text-left text-white border-b py-4 hover:text-opacity-100 ${
           activeIdx === index ? "" : "text-opacity-50"
         }`}
-        key={index}
+        key={tab.id}
         aria-current={activeIdx === index ? "true" : undefined}
         onClick={() => this.renderContent(index, tab.id)}
       >

@@ -21,13 +21,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
       return (
         <div className="container py-16">
           <div id="error" className="text-center">
-            <img src="/static/images/errorpage/error.png" className="h-24 mx-auto" />
+            <img src="/static/images/errorpage/error.png" className="h-24 mx-auto" alt="" />
             <div className="my-8">
               <h2 className="font-bold text-orange mb-2">Something went wrong!</h2>
               <p>There is an error with this certificate, please contact your issuing institution.</p>
             </div>
-            <Link legacyBehavior href="/">
-              <a className="button bg-navy">Go Back</a>
+            <Link href="/" className="button bg-navy">
+              Go Back
             </Link>
           </div>
         </div>

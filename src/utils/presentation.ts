@@ -92,7 +92,8 @@ export const getCredentialFileName = (
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `${base}-${slug || `credential-${index + 1}`}.opencert`;
+  const name = slug || `credential-${index + 1}`;
+  return `${base}-${name}.opencert`;
 };
 
 /** The download name for the presentation itself; `id` is optional on a VP. */

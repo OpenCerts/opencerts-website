@@ -14,6 +14,16 @@ import { providers, utils } from "ethers";
  * Reminder: This is a solution specific to Ethers v5.s
  *
  */
+/** A uniformly shuffled copy (Fisher–Yates); the input array is left untouched. */
+const shuffled = <T>(items: readonly T[]): T[] => {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
 export class OAFailoverProvider extends providers.StaticJsonRpcProvider {
   failoverProviders: providers.StaticJsonRpcProvider[];
 
@@ -37,13 +47,12 @@ export class OAFailoverProvider extends providers.StaticJsonRpcProvider {
     // Call parent constructor with first provider
     super(urls[0], network);
 
-    // Initialise failover providers
-    this.failoverProviders = urls
-      .sort(() => (shuffle ? Math.random() - 0.5 : 0)) // Randomise order of providers to spread the load
-      .map(
-        (url) =>
-          new providers.StaticJsonRpcProvider({ url: url.url, ...OAFailoverProvider.DEAFULT_CONNECTION_INFO }, network)
-      );
+    // Initialise failover providers, optionally in random order to spread the load
+    const orderedUrls = shuffle ? shuffled(urls) : urls;
+    this.failoverProviders = orderedUrls.map(
+      (url) =>
+        new providers.StaticJsonRpcProvider({ url: url.url, ...OAFailoverProvider.DEAFULT_CONNECTION_INFO }, network)
+    );
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
