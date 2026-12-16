@@ -1,7 +1,14 @@
 import { isValidOpenCert, isWrappedV2Document, isWrappedV3Document } from "@trustvc/trustvc";
 import { WrappedOrSignedOpenCertsDocument } from "../shared";
 import { isVerifiablePresentation } from "../utils/presentation";
-import { certificateNotIssued, certificateRevoked, contractNotFound, invalidArgument, serverError } from "./fragment";
+import {
+  certificateNotIssued,
+  certificateRevoked,
+  contractNotFound,
+  getW3CCredentialStatusErrorCode,
+  invalidArgument,
+  serverError,
+} from "./fragment";
 import { matchPresentationFailure } from "./presentationFragment";
 import { getVerificationErrors } from "./verificationErrors";
 
@@ -105,8 +112,9 @@ describe("getVerificationErrors", () => {
       resetAsW3C(true);
       failing("DOCUMENT_STATUS");
       mocked(certificateNotIssued).mockReturnValue(true);
-      mocked(matchPresentationFailure).mockReturnValue({ type: "REVOKED", reason: "revoked" });
-      expect(getVerificationErrors(document, fragments)).toStrictEqual(["PRESENTATION_REVOKED"]);
+      mocked(matchPresentationFailure).mockReturnValue({ type: "CREDENTIAL_REVOKED", reason: "revoked" });
+      // trustvc's type keys already name their subject, so no PRESENTATION_ prefix is added
+      expect(getVerificationErrors(document, fragments)).toStrictEqual(["CREDENTIAL_REVOKED"]);
     });
 
     it("reports INVALID_DOCUMENT for a presentation with no recognised failure", () => {
@@ -120,6 +128,13 @@ describe("getVerificationErrors", () => {
       failing("DOCUMENT_INTEGRITY");
       expect(getVerificationErrors(document, fragments)).toStrictEqual(["INVALID_DOCUMENT"]);
       expect(matchPresentationFailure).not.toHaveBeenCalled();
+    });
+
+    it("reports a credential's status failure instead of the catch-all code", () => {
+      resetAsW3C(false);
+      failing("DOCUMENT_STATUS");
+      mocked(getW3CCredentialStatusErrorCode).mockReturnValue("SUSPENDED_CERTIFICATE");
+      expect(getVerificationErrors(document, fragments)).toStrictEqual(["SUSPENDED_CERTIFICATE"]);
     });
   });
 });

@@ -68,6 +68,8 @@ jobs:
         with:
           name: static-site-dev
           path: ${{ env.BUILD_DIR }}
+          # Keep dot-directories such as .well-known (security.txt); upload-artifact v4.4+ drops hidden files by default.
+          include-hidden-files: true
 
   deploy-dev:
     name: Deploy to S3 (Dev) 

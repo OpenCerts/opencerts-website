@@ -11,6 +11,9 @@ import {
   invalidArgument,
   serverError,
   unhandledError,
+  w3cCredentialRevoked,
+  w3cCredentialStatusUnavailable,
+  w3cCredentialSuspended,
 } from "../../../services/fragment";
 import { getPresentationFailureMessage } from "../../../services/presentationFragment";
 import { WrappedOrSignedOpenCertsDocument } from "../../../shared";
@@ -29,7 +32,9 @@ const DetailedErrors: React.FunctionComponent<DetailedErrorsProps> = ({ verifica
   }
 
   if (!isValidOpenCert(verificationStatus, ["DOCUMENT_STATUS"])) {
-    if (certificateRevoked(verificationStatus)) errors.push(TYPES.REVOKED);
+    if (certificateRevoked(verificationStatus) || w3cCredentialRevoked(verificationStatus)) errors.push(TYPES.REVOKED);
+    else if (w3cCredentialSuspended(verificationStatus)) errors.push(TYPES.SUSPENDED);
+    else if (w3cCredentialStatusUnavailable(verificationStatus)) errors.push(TYPES.STATUS_UNAVAILABLE);
     else if (addressInvalid(verificationStatus)) {
       // if the error is because the address is invalid, then get rid of all errors and only keep this one
       errors.splice(0, errors.length);

@@ -1,7 +1,14 @@
 import { VerificationFragment, isValidOpenCert, isWrappedV2Document, isWrappedV3Document } from "@trustvc/trustvc";
 import { WrappedOrSignedOpenCertsDocument } from "../shared";
 import { isVerifiablePresentation } from "../utils/presentation";
-import { certificateNotIssued, certificateRevoked, contractNotFound, invalidArgument, serverError } from "./fragment";
+import {
+  certificateNotIssued,
+  certificateRevoked,
+  contractNotFound,
+  getW3CCredentialStatusErrorCode,
+  invalidArgument,
+  serverError,
+} from "./fragment";
 import { matchPresentationFailure } from "./presentationFragment";
 
 /** The single DOCUMENT_STATUS failure reason, most specific first. */
@@ -25,10 +32,14 @@ export const getVerificationErrors = (
   if (!isWrappedV2Document(certificate) && !isWrappedV3Document(certificate)) {
     // A presentation's fragments land on the same three types as a credential's, so the
     // OpenAttestation checks would report a revoked credential as an unissued certificate.
-    // Report the failure the presentation verifier actually found instead. Other W3C
-    // credentials map to a single catch-all code.
+    // Report the failure the presentation verifier actually found instead.
     const presentationFailure = isVerifiablePresentation(certificate) ? matchPresentationFailure(fragments) : undefined;
-    return [presentationFailure ? `PRESENTATION_${presentationFailure.type}` : "INVALID_DOCUMENT"];
+    // trustvc's own type keys already carry their subject — PRESENTATION_UNSIGNED,
+    // CREDENTIAL_REVOKED — so prefixing again would report PRESENTATION_PRESENTATION_UNSIGNED.
+    if (presentationFailure) return [presentationFailure.type];
+    // A single credential reports its status failure — revoked, suspended, or status unavailable —
+    // and falls back to the catch-all code otherwise.
+    return [getW3CCredentialStatusErrorCode(fragments) ?? "INVALID_DOCUMENT"];
   }
 
   const errors: string[] = [];
