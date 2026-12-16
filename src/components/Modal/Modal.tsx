@@ -32,11 +32,13 @@ export const Modal: React.FunctionComponent<ModalProps> = ({ show, toggle, child
         </div>
         {children}
       </div>
-      {/* Mouse-only shortcut for closing; keyboard users have Escape and the close button */}
+      {/* Mouse-only shortcut for closing, hidden from assistive technology: keyboard and
+          screen-reader users close with Escape or the Close button */}
       <div
         style={{ position: "fixed", zIndex: 10 }}
         className="modal-backdrop fade show"
-        role="presentation"
+        aria-hidden="true"
+        data-testid="modal-backdrop"
         onClick={() => toggle()}
       />
     </>

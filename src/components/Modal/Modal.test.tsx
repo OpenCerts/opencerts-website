@@ -50,7 +50,7 @@ describe("modal", () => {
       </Modal>
     );
 
-    fireEvent.click(screen.getByRole("presentation", { hidden: true }));
+    fireEvent.click(screen.getByTestId("modal-backdrop"));
     expect(toggle).toHaveBeenCalledTimes(1);
   });
 
