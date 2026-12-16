@@ -35,20 +35,24 @@ describe("certificateVerifyBlock for a presentation", () => {
     expect(screen.queryByText(/has been issued/)).not.toBeInTheDocument();
   });
 
-  it("is a focusable button that toggles the detailed view from the keyboard", () => {
+  // A native <button> is what makes it keyboard-operable: browsers focus it and turn Enter and
+  // Space into a click. jsdom does not simulate that key-to-click step, so the test checks the
+  // element is a real button and that its activation toggles the view.
+  it("is a native button that toggles the detailed view", () => {
     render(<CertificateVerifyBlock verificationStatus={VALID_ENVELOPE} document={singleCredential as never} />);
     const toggle = screen.getByRole("button", { expanded: false });
-    expect(toggle).toHaveAttribute("tabindex", "0");
+    expect(toggle.tagName).toBe("BUTTON");
+    expect(toggle).toHaveAttribute("type", "button");
 
-    fireEvent.keyDown(toggle, { key: "Enter" });
+    toggle.focus();
+    expect(toggle).toHaveFocus();
+
+    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Presentation has not been tampered with")).toBeInTheDocument();
 
-    fireEvent.keyDown(toggle, { key: " " });
+    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Presentation has not been tampered with")).not.toBeInTheDocument();
-
-    fireEvent.keyDown(toggle, { key: "a" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

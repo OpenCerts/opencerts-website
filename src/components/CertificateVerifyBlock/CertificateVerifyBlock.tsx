@@ -87,32 +87,32 @@ export const getV2IdentityVerificationText = (
     };
 
     return (
-      <ol>
+      <span className="block">
         {identities.map((id, i) => {
-          const props = { ...(i !== identities.length - 1 && { className: "my-2" }) };
+          const props = { className: i === identities.length - 1 ? "block" : "block my-2" };
 
           if (id.location && (id.from === "registry" || isTrusted(id.location)))
             return (
-              <li key={id.issuerIndex} {...props}>
+              <span key={id.issuerIndex} {...props}>
                 {id.location}
                 <br />
                 {id.name}
-              </li>
+              </span>
             );
           else if (id.from === "registry")
             return (
-              <li key={id.issuerIndex} {...props}>
+              <span key={id.issuerIndex} {...props}>
                 {id.name}
-              </li>
+              </span>
             );
           else
             return (
-              <li key={id.issuerIndex} {...props}>
+              <span key={id.issuerIndex} {...props}>
                 {id.location}
-              </li>
+              </span>
             );
         })}
-      </ol>
+      </span>
     );
   }
 
@@ -147,47 +147,38 @@ interface SimpleVerifyBlockProps {
   toggleDetailedViewVisible: () => void;
   document: WrappedOrSignedOpenCertsDocument;
 }
-const SimpleVerifyBlock: React.FunctionComponent<SimpleVerifyBlockProps> = (props) => {
-  // Not a native <button>: it wraps block content (a heading and, for v2, an issuer list),
-  // which a <button> may not contain. So it gets the button role and keyboard support instead.
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault(); // stop Space from scrolling the page
-      props.toggleDetailedViewVisible();
-    }
-  };
-
-  return (
-    <div
-      id="certificate-status"
-      role="button"
-      tabIndex={0}
-      aria-expanded={props.detailedViewVisible}
-      className={`p-2 pointer bg-white text-green border border-green rounded cursor-pointer transition-shadow duration-200 ease-out shadow-sm hover:shadow-md ${
-        props.detailedViewVisible ? "rounded-bl-none rounded-br-none xl:rounded-tr-none xl:rounded-bl" : ""
-      }`}
-      onClick={props.toggleDetailedViewVisible}
-      onKeyDown={handleKeyDown}
-    >
-      <div className="flex flex-row items-center">
-        <div className="px-2 w-auto">{icons.checkCircle()}</div>
-        <h1 className="px-2 w-full font-bold text-base">
-          {/* A presentation has no issuer of its own: the HOLDER asserts it, and each embedded
-              credential names its own issuer on its tab. */}
-          {isVerifiablePresentation(props.document) ? "Certificates presented by" : "Certificate issued by"}
-          {/* break-words, not break-normal, from md up: #577 only fixed mobile, so on desktop a
-              single unbroken identity — every did: issuer or holder — overflowed the frame and
-              ran under the arrow. break-words leaves a domain name intact and breaks only what
-              cannot fit on a line of its own. */}
-          <div className="break-all md:break-words">{getIdentityText(props.document, props.verificationStatus)}</div>
-        </h1>
-        <div className="px-2 w-auto">
-          <div className="transform rotate-90 xl:rotate-0">{icons.arrow()}</div>
-        </div>
-      </div>
-    </div>
-  );
-};
+const SimpleVerifyBlock: React.FunctionComponent<SimpleVerifyBlockProps> = (props) => (
+  // A native button, so it is focusable and answers Enter and Space on its own. A button may only
+  // hold phrasing content, so everything inside is a span, laid out with the same classes.
+  <button
+    type="button"
+    id="certificate-status"
+    aria-expanded={props.detailedViewVisible}
+    className={`block w-full text-left p-2 pointer bg-white text-green border border-green rounded cursor-pointer transition-shadow duration-200 ease-out shadow-sm hover:shadow-md ${
+      props.detailedViewVisible ? "rounded-bl-none rounded-br-none xl:rounded-tr-none xl:rounded-bl" : ""
+    }`}
+    onClick={props.toggleDetailedViewVisible}
+  >
+    <span className="flex flex-row items-center">
+      <span className="px-2 w-auto">{icons.checkCircle()}</span>
+      <span className="block px-2 w-full font-bold text-base">
+        {/* A presentation has no issuer of its own: the HOLDER asserts it, and each embedded
+            credential names its own issuer on its tab. */}
+        {isVerifiablePresentation(props.document) ? "Certificates presented by" : "Certificate issued by"}
+        {/* break-words, not break-normal, from md up: #577 only fixed mobile, so on desktop a
+            single unbroken identity — every did: issuer or holder — overflowed the frame and
+            ran under the arrow. break-words leaves a domain name intact and breaks only what
+            cannot fit on a line of its own. */}
+        <span className="block break-all md:break-words">
+          {getIdentityText(props.document, props.verificationStatus)}
+        </span>
+      </span>
+      <span className="px-2 w-auto">
+        <span className="block transform rotate-90 xl:rotate-0">{icons.arrow()}</span>
+      </span>
+    </span>
+  </button>
+);
 
 interface CertificateVerifyBlockProps {
   verificationStatus: VerificationFragment[];
