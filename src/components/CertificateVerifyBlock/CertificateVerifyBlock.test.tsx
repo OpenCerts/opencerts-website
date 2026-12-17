@@ -147,13 +147,17 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
           ])
         )
       ).toMatchInlineSnapshot(`
-        <ol>
-          <li>
+        <span
+          className="block"
+        >
+          <span
+            className="block"
+          >
             ABC.COM
             <br />
             GOVTECH
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
 
@@ -170,13 +174,17 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
           ])
         )
       ).toMatchInlineSnapshot(`
-        <ol>
-          <li>
+        <span
+          className="block"
+        >
+          <span
+            className="block"
+          >
             ABC.COM
             <br />
             DEMO
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
 
@@ -194,20 +202,24 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
           ])
         )
       ).toMatchInlineSnapshot(`
-        <ol>
-          <li
-            className="my-2"
+        <span
+          className="block"
+        >
+          <span
+            className="block my-2"
           >
             DEMO.COM
             <br />
             DEMO
-          </li>
-          <li>
+          </span>
+          <span
+            className="block"
+          >
             TECH.GOV.SG
             <br />
             GOVTECH
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
 
@@ -236,18 +248,22 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
           ])
         )
       ).toMatchInlineSnapshot(`
-        <ol>
-          <li
-            className="my-2"
+        <span
+          className="block"
+        >
+          <span
+            className="block my-2"
           >
             DEMO.COM
             <br />
             DEMO
-          </li>
-          <li>
+          </span>
+          <span
+            className="block"
+          >
             TECH.GOV.SG
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
 
@@ -295,11 +311,15 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
 
       expect(getV2IdentityVerificationText(fragments, buildDocumentWithIssuers([{ name: "Issuer 1" }])))
         .toMatchInlineSnapshot(`
-        <ol>
-          <li>
+        <span
+          className="block"
+        >
+          <span
+            className="block"
+          >
             ROPSTEN: OPENCERTS
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
   });
@@ -334,13 +354,17 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
           ])
         )
       ).toMatchInlineSnapshot(`
-        <ol>
-          <li>
+        <span
+          className="block"
+        >
+          <span
+            className="block"
+          >
             SOME.TRUSTED-DOMAIN.COM
             <br />
             TRUSTED DNS-DID ISSUER
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
 
@@ -364,20 +388,24 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
           ])
         )
       ).toMatchInlineSnapshot(`
-        <ol>
-          <li
-            className="my-2"
+        <span
+          className="block"
+        >
+          <span
+            className="block my-2"
           >
             SOME.GOV.SG
             <br />
             TRUSTED DNS-TXT ISSUER
-          </li>
-          <li>
+          </span>
+          <span
+            className="block"
+          >
             SOME.TRUSTED-DOMAIN.COM
             <br />
             TRUSTED DNS-DID ISSUER
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
   });
@@ -390,11 +418,15 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
       ];
       expect(getV2IdentityVerificationText(fragments, buildDocumentWithIssuers([{ name: "Issuer 1" }])))
         .toMatchInlineSnapshot(`
-        <ol>
-          <li>
+        <span
+          className="block"
+        >
+          <span
+            className="block"
+          >
             ABC.COM
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
 
@@ -406,16 +438,20 @@ describe("certificate verify block getV2IdentityVerificationText", () => {
       expect(
         getV2IdentityVerificationText(fragments, buildDocumentWithIssuers([{ name: "Issuer 1" }, { name: "Issuer 2" }]))
       ).toMatchInlineSnapshot(`
-        <ol>
-          <li
-            className="my-2"
+        <span
+          className="block"
+        >
+          <span
+            className="block my-2"
           >
             DEMO.COM
-          </li>
-          <li>
+          </span>
+          <span
+            className="block"
+          >
             XYZ.COM
-          </li>
-        </ol>
+          </span>
+        </span>
       `);
     });
   });

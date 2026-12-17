@@ -4,7 +4,7 @@ import { publicRuntimeConfig } from "./next.config";
 import "@testing-library/jest-dom";
 
 // Jest 26 (jsdom environment) does not include TextEncoder/TextDecoder
-const { TextEncoder, TextDecoder } = require("util");
+const { TextEncoder, TextDecoder } = require("node:util");
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
 
@@ -14,7 +14,7 @@ global.TextDecoder = TextDecoder;
 // W3C signature check fails with "Right-hand side of 'instanceof' is not an object": a
 // verification that looks broken while the document is fine. The stand-in answers instanceof
 // the way the real constructor would, which is all those guards ask of it.
-if (typeof global.CryptoKey === "undefined") {
+if (!("CryptoKey" in global)) {
   global.CryptoKey = {
     [Symbol.hasInstance]: (value) => value?.constructor?.name === "CryptoKey",
   };

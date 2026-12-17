@@ -2,7 +2,12 @@ import {
   OpenAttestationEthereumDocumentStoreStatusCode,
   OpenAttestationEthereumTokenRegistryStatusCode,
 } from "@tradetrust-tt/tt-verify";
-import { VerificationFragment, utils } from "@trustvc/trustvc";
+import {
+  VerificationFragment,
+  utils,
+  w3cCredentialStatusRevoked,
+  w3cCredentialStatusSuspended,
+} from "@trustvc/trustvc";
 
 // this function check if the reason of the error is that the document store or token registry is invalid
 export const addressInvalid = (fragments: VerificationFragment[]): boolean => {
@@ -85,4 +90,42 @@ export const unhandledError = (fragments: VerificationFragment[]): boolean => {
       OpenAttestationEthereumDocumentStoreStatusCode.ETHERS_UNHANDLED_ERROR ||
     tokenRegistryMintedFragment?.reason?.code === OpenAttestationEthereumDocumentStoreStatusCode.ETHERS_UNHANDLED_ERROR
   );
+};
+
+const W3C_CREDENTIAL_STATUS_FRAGMENT = "W3CCredentialStatus";
+// W3CCredentialStatusCode.UNEXPECTED_ERROR in @trustvc/trustvc. The enum is declared in the
+// package's types but not exported at runtime, so the value is mirrored here.
+const W3C_CREDENTIAL_STATUS_UNEXPECTED_ERROR = 4;
+
+const getW3CCredentialStatusFragment = (fragments: VerificationFragment[]): VerificationFragment | undefined =>
+  fragments.find((fragment) => fragment.name === W3C_CREDENTIAL_STATUS_FRAGMENT);
+
+// A W3C credential whose status list marks it revoked — on its own, or both revoked and suspended,
+// which is reported as revoked.
+export const w3cCredentialRevoked = (fragments: VerificationFragment[]): boolean =>
+  w3cCredentialStatusRevoked(fragments);
+
+// A W3C credential whose status list marks it suspended, and not also revoked.
+export const w3cCredentialSuspended = (fragments: VerificationFragment[]): boolean =>
+  !w3cCredentialStatusRevoked(fragments) && w3cCredentialStatusSuspended(fragments);
+
+// The W3C credential's status could not be checked: the status list was unreachable, malformed or
+// failed its own verification. trustvc reports this as an ERROR fragment with code UNEXPECTED_ERROR.
+export const w3cCredentialStatusUnavailable = (fragments: VerificationFragment[]): boolean => {
+  const fragment = getW3CCredentialStatusFragment(fragments);
+  if (fragment?.status !== "ERROR") return false;
+  // The base VerificationFragment type has no reason; its ERROR variant always carries one.
+  const { reason } = fragment as VerificationFragment & { reason?: { code?: number } };
+  return reason?.code === W3C_CREDENTIAL_STATUS_UNEXPECTED_ERROR;
+};
+
+/**
+ * The analytics code for a failed W3C credential's status, or undefined when its status is not
+ * one of the failures OpenCerts reports on its own (callers fall back to INVALID_DOCUMENT).
+ */
+export const getW3CCredentialStatusErrorCode = (fragments: VerificationFragment[]): string | undefined => {
+  if (w3cCredentialRevoked(fragments)) return "REVOKED_CERTIFICATE";
+  if (w3cCredentialSuspended(fragments)) return "SUSPENDED_CERTIFICATE";
+  if (w3cCredentialStatusUnavailable(fragments)) return "CERTIFICATE_STATUS_UNAVAILABLE";
+  return undefined;
 };

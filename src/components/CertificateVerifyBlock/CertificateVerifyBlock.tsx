@@ -19,6 +19,15 @@ import { getPresentationHolder, isVerifiablePresentation } from "../../utils/pre
 import { icons } from "../ViewerPageImages";
 import { DetailedCertificateVerifyBlock } from "./DetailedCertificateVerifyBlock";
 
+interface IssuerIdentity {
+  name: string;
+  location: string;
+  from: "registry" | "dns-txt" | "dns-did" | "unknown";
+  // Position in the document's issuers array: fixed and unique, unlike name or location (two
+  // issuers can share a domain), so it is what the rendered list is keyed by.
+  issuerIndex: number;
+}
+
 export const getV2IdentityVerificationText = (
   verificationStatus: VerificationFragment[],
   document: WrappedDocument<v2.OpenAttestationDocument>
@@ -29,7 +38,7 @@ export const getV2IdentityVerificationText = (
   const dnsDidFragment = utils.getOpenAttestationDnsDidIdentityProofFragment(verificationStatus);
 
   const identities = data.issuers
-    .map((issuer, index): { name: string; location: string; from: "registry" | "dns-txt" | "dns-did" | "unknown" } => {
+    .map((issuer, index): IssuerIdentity => {
       // retrieve the issuer identity from the fragment. for each issuer, only one identity must be retrieved
       // 1. check registry fragment and return the location if the fragment is valid
       // 2. otherwise check dns fragment and return the location if the fragment is valid
@@ -44,20 +53,23 @@ export const getV2IdentityVerificationText = (
           name: indexedRegistryFragment.name.toUpperCase(),
           location: issuer.identityProof?.location?.toUpperCase() || "",
           from: "registry",
+          issuerIndex: index,
         };
       else if (ValidDnsTxtVerificationStatus.guard(indexedDnsTxtFragment))
         return {
           name: issuer.name.toUpperCase(),
           location: indexedDnsTxtFragment.location.toUpperCase(),
           from: "dns-txt",
+          issuerIndex: index,
         };
       else if (ValidDnsDidVerificationStatus.guard(indexedDnsDidFragment))
         return {
           name: issuer.name.toUpperCase(),
           location: indexedDnsDidFragment.location.toUpperCase(),
           from: "dns-did",
+          issuerIndex: index,
         };
-      else return { name: "", location: "", from: "unknown" };
+      else return { name: "", location: "", from: "unknown", issuerIndex: index };
     })
     .filter((id) => id.from !== "unknown")
     // sort by registry first. then by location
@@ -75,32 +87,32 @@ export const getV2IdentityVerificationText = (
     };
 
     return (
-      <ol>
+      <span className="block">
         {identities.map((id, i) => {
-          const props = { ...(i !== identities.length - 1 && { className: "my-2" }) };
+          const props = { className: i === identities.length - 1 ? "block" : "block my-2" };
 
           if (id.location && (id.from === "registry" || isTrusted(id.location)))
             return (
-              <li key={i} {...props}>
+              <span key={id.issuerIndex} {...props}>
                 {id.location}
                 <br />
                 {id.name}
-              </li>
+              </span>
             );
           else if (id.from === "registry")
             return (
-              <li key={i} {...props}>
+              <span key={id.issuerIndex} {...props}>
                 {id.name}
-              </li>
+              </span>
             );
           else
             return (
-              <li key={i} {...props}>
+              <span key={id.issuerIndex} {...props}>
                 {id.location}
-              </li>
+              </span>
             );
         })}
-      </ol>
+      </span>
     );
   }
 
@@ -115,50 +127,58 @@ export const getW3CIdentityVerificationText = (document: SignedVerifiableCredent
   return (typeof document?.issuer === "string" ? document?.issuer : document?.issuer?.id)?.toUpperCase();
 };
 
+/** Who issued (or, for a presentation, presented) the document, as shown on the status block. */
+const getIdentityText = (
+  document: WrappedOrSignedOpenCertsDocument,
+  verificationStatus: VerificationFragment[]
+): React.ReactNode => {
+  if (isVerifiablePresentation(document)) return getPresentationHolder(document);
+  if (isWrappedV2Document(document)) return getV2IdentityVerificationText(verificationStatus, document);
+  if (isWrappedV3Document(document)) return getV3IdentityVerificationText(document);
+  if (vc.isSignedDocument(document)) {
+    return getW3CIdentityVerificationText(document as unknown as SignedVerifiableCredential);
+  }
+  return "Unknown";
+};
+
 interface SimpleVerifyBlockProps {
   detailedViewVisible: boolean;
   verificationStatus: VerificationFragment[];
   toggleDetailedViewVisible: () => void;
   document: WrappedOrSignedOpenCertsDocument;
 }
-const SimpleVerifyBlock: React.FunctionComponent<SimpleVerifyBlockProps> = (props) => {
-  return (
-    <div
-      id="certificate-status"
-      className={`p-2 pointer bg-white text-green border border-green rounded cursor-pointer transition-shadow duration-200 ease-out shadow-sm hover:shadow-md ${
-        props.detailedViewVisible ? "rounded-bl-none rounded-br-none xl:rounded-tr-none xl:rounded-bl" : ""
-      }`}
-      onClick={props.toggleDetailedViewVisible}
-    >
-      <div className="flex flex-row items-center">
-        <div className="px-2 w-auto">{icons.checkCircle()}</div>
-        <h1 className="px-2 w-full font-bold text-base">
-          {/* A presentation has no issuer of its own: the HOLDER asserts it, and each embedded
-              credential names its own issuer on its tab. */}
-          {isVerifiablePresentation(props.document) ? "Certificates presented by" : "Certificate issued by"}
-          {/* break-words, not break-normal, from md up: #577 only fixed mobile, so on desktop a
-              single unbroken identity — every did: issuer or holder — overflowed the frame and
-              ran under the arrow. break-words leaves a domain name intact and breaks only what
-              cannot fit on a line of its own. */}
-          <div className="break-all md:break-words">
-            {isVerifiablePresentation(props.document)
-              ? getPresentationHolder(props.document)
-              : isWrappedV2Document(props.document)
-              ? getV2IdentityVerificationText(props.verificationStatus, props.document)
-              : isWrappedV3Document(props.document)
-              ? getV3IdentityVerificationText(props.document)
-              : vc.isSignedDocument(props.document)
-              ? getW3CIdentityVerificationText(props.document as unknown as SignedVerifiableCredential)
-              : "Unknown"}
-          </div>
-        </h1>
-        <div className="px-2 w-auto">
-          <div className="transform rotate-90 xl:rotate-0">{icons.arrow()}</div>
-        </div>
-      </div>
-    </div>
-  );
-};
+const SimpleVerifyBlock: React.FunctionComponent<SimpleVerifyBlockProps> = (props) => (
+  // A native button, so it is focusable and answers Enter and Space on its own. A button may only
+  // hold phrasing content, so everything inside is a span, laid out with the same classes.
+  <button
+    type="button"
+    id="certificate-status"
+    aria-expanded={props.detailedViewVisible}
+    className={`block w-full text-left p-2 pointer bg-white text-green border border-green rounded cursor-pointer transition-shadow duration-200 ease-out shadow-sm hover:shadow-md ${
+      props.detailedViewVisible ? "rounded-bl-none rounded-br-none xl:rounded-tr-none xl:rounded-bl" : ""
+    }`}
+    onClick={props.toggleDetailedViewVisible}
+  >
+    <span className="flex flex-row items-center">
+      <span className="px-2 w-auto">{icons.checkCircle()}</span>
+      <span className="block px-2 w-full font-bold text-base">
+        {/* A presentation has no issuer of its own: the HOLDER asserts it, and each embedded
+            credential names its own issuer on its tab. */}
+        {isVerifiablePresentation(props.document) ? "Certificates presented by" : "Certificate issued by"}
+        {/* break-words, not break-normal, from md up: #577 only fixed mobile, so on desktop a
+            single unbroken identity — every did: issuer or holder — overflowed the frame and
+            ran under the arrow. break-words leaves a domain name intact and breaks only what
+            cannot fit on a line of its own. */}
+        <span className="block break-all md:break-words">
+          {getIdentityText(props.document, props.verificationStatus)}
+        </span>
+      </span>
+      <span className="px-2 w-auto">
+        <span className="block transform rotate-90 xl:rotate-0">{icons.arrow()}</span>
+      </span>
+    </span>
+  </button>
+);
 
 interface CertificateVerifyBlockProps {
   verificationStatus: VerificationFragment[];

@@ -6,14 +6,13 @@ export interface DropzoneViewWrapperProps {
   children: React.ReactNode;
 }
 
+const getBackground = (accept: boolean, hover: boolean): string => {
+  if (!accept) return "bg-pink-100";
+  return hover ? "bg-green-100" : "bg-blue-100";
+};
+
 export const DropzoneViewWrapper: React.FunctionComponent<DropzoneViewWrapperProps> = ({ hover, accept, children }) => (
-  <div
-    className={`rounded-2xl ${
-      // eslint-disable-next-line no-nested-ternary
-      accept ? (hover ? "bg-green-100" : "bg-blue-100") : "bg-pink-100"
-    }`}
-    data-testid="dropzone-view-wrapper"
-  >
+  <div className={`rounded-2xl ${getBackground(accept, hover)}`} data-testid="dropzone-view-wrapper">
     <div className="p-2">
       <div className={`rounded-2xl border-2 border-dashed ie-fix-min-height ${accept ? "border-blue" : "border-pink"}`}>
         <div className="flex flex-wrap items-center" style={{ minHeight: "560px" }}>

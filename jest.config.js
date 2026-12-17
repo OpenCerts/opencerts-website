@@ -7,6 +7,8 @@ module.exports = {
   collectCoverageFrom: [
     "src/**/*.{js,jsx,ts,tsx}",
     "scripts/**/*.{js,jsx}",
+    "generate-sitemap.js",
+    "post-export.js",
     "!src/**/*.d.ts",
     "!src/**/*.{test,spec}.{js,jsx,ts,tsx}",
     "!src/**/__tests__/**",

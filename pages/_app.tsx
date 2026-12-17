@@ -33,12 +33,10 @@ class MyApp extends App {
   render(): JSX.Element {
     const { Component, pageProps } = this.props;
     return (
-      <>
-        <FeatureFlagLoader>
-          <DefaultSeo {...DEFAULT_SEO} />
-          <Component {...pageProps} />
-        </FeatureFlagLoader>
-      </>
+      <FeatureFlagLoader>
+        <DefaultSeo {...DEFAULT_SEO} />
+        <Component {...pageProps} />
+      </FeatureFlagLoader>
     );
   }
 }

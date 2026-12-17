@@ -7,9 +7,8 @@ export const CollaboratorTermsContent: React.FunctionComponent = () => (
         <h1 className="font-poppins py-12 text-center">Collaborator Terms and Conditions (IMDA)</h1>
         <p className="mb-6">
           <b>Notice (administrative change):</b> With effect from <b>[01 Oct 2025]</b>, the OpenCerts Collaborator
-          programme is administered by the
-          <b> Info-communications Media Development Authority (“IMDA”)</b>. These terms replace prior collaborator terms
-          issued by GovTech.
+          programme is administered by the <b>Info-communications Media Development Authority (“IMDA”)</b>. These terms
+          replace prior collaborator terms issued by GovTech.
         </p>
         <ol className="list-decimal pl-4 space-y-6">
           <li>
@@ -139,9 +138,8 @@ export const CollaboratorTermsContent: React.FunctionComponent = () => (
               <li>
                 <p>
                   You shall not rely on any part of the Collaboration or these Collaborator Terms to claim or assert any
-                  form of legitimate expectation against
-                  <b> IMDA</b>, whether or not arising out of or in connection with <b>IMDA</b>’s roles and functions as
-                  a public authority.
+                  form of legitimate expectation against <b>IMDA</b>, whether or not arising out of or in connection
+                  with <b>IMDA</b>’s roles and functions as a public authority.
                 </p>
               </li>
               <li>

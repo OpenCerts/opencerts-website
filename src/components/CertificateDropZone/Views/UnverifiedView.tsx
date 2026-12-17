@@ -11,6 +11,9 @@ import {
   invalidArgument,
   serverError,
   unhandledError,
+  w3cCredentialRevoked,
+  w3cCredentialStatusUnavailable,
+  w3cCredentialSuspended,
 } from "../../../services/fragment";
 import { getPresentationFailureMessage } from "../../../services/presentationFragment";
 import { WrappedOrSignedOpenCertsDocument } from "../../../shared";
@@ -29,7 +32,9 @@ const DetailedErrors: React.FunctionComponent<DetailedErrorsProps> = ({ verifica
   }
 
   if (!isValidOpenCert(verificationStatus, ["DOCUMENT_STATUS"])) {
-    if (certificateRevoked(verificationStatus)) errors.push(TYPES.REVOKED);
+    if (certificateRevoked(verificationStatus) || w3cCredentialRevoked(verificationStatus)) errors.push(TYPES.REVOKED);
+    else if (w3cCredentialSuspended(verificationStatus)) errors.push(TYPES.SUSPENDED);
+    else if (w3cCredentialStatusUnavailable(verificationStatus)) errors.push(TYPES.STATUS_UNAVAILABLE);
     else if (addressInvalid(verificationStatus)) {
       // if the error is because the address is invalid, then get rid of all errors and only keep this one
       errors.splice(0, errors.length);
@@ -52,8 +57,8 @@ const DetailedErrors: React.FunctionComponent<DetailedErrorsProps> = ({ verifica
       errors.push(TYPES.ETHERS_UNHANDLED_ERROR);
     }
   }
-  const renderedError = errors.map((errorType, index) => (
-    <div data-testid="invalid-message" className="text-pink mt-4 mb-8" key={index}>
+  const renderedError = errors.map((errorType) => (
+    <div data-testid="invalid-message" className="text-pink mt-4 mb-8" key={errorType}>
       <p className="text-md font-bold">{MESSAGES[errorType].failureTitle}</p>
       <p>{MESSAGES[errorType].failureMessage}</p>
     </div>
@@ -158,14 +163,14 @@ interface TryAnotherProps {
 
 export const TryAnother: React.FunctionComponent<TryAnotherProps> = ({ resetData }: TryAnotherProps) => {
   return (
-    <div
-      className="ease-colors text-gray-700 hover:text-gray-900 underline"
+    <button
+      type="button"
+      className="ease-colors text-gray-700 hover:text-gray-900 underline block mx-auto"
       onClick={() => {
         resetData();
       }}
-      role="button"
     >
       Try another
-    </div>
+    </button>
   );
 };

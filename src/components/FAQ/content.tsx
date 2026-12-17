@@ -38,13 +38,11 @@ export const faqContent: FagElement[] = [
       {
         question: "Where do I get an OpenCerts certificate?",
         answer: (
-          <>
-            <p>
-              OpenCerts is an open source platform which education institutions can adopt for issuing certificates.
-              Please contact your education institute’s administrative office for enquiries on whether your certificate
-              was issued in the OpenCerts format.{" "}
-            </p>
-          </>
+          <p>
+            OpenCerts is an open source platform which education institutions can adopt for issuing certificates. Please
+            contact your education institute’s administrative office for enquiries on whether your certificate was
+            issued in the OpenCerts format.{" "}
+          </p>
         ),
       },
       {
