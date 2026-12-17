@@ -1,5 +1,8 @@
 import React from "react";
 
+const GOOGLE_ANALYTICS_TERMS_URL = "https://www.google.com/policies/privacy/partners/";
+const AWS_SERVICE_TERMS_URL = "https://aws.amazon.com/service-terms/";
+
 export const TermsOfUseContent: React.FunctionComponent = () => (
   <section className="mb-20 text-sm text-gray-800 links-blue">
     <div className="container">
@@ -527,11 +530,7 @@ export const TermsOfUseContent: React.FunctionComponent = () => (
             <ol className="list-decimal pl-4">
               <li>
                 <p>
-                  Google Analytics (
-                  <a href="https://www.google.com/policies/privacy/partners/">
-                    https://www.google.com/policies/privacy/partners/
-                  </a>
-                  )
+                  Google Analytics (<a href={GOOGLE_ANALYTICS_TERMS_URL}>{GOOGLE_ANALYTICS_TERMS_URL}</a>)
                 </p>
               </li>
               <li>
@@ -541,8 +540,7 @@ export const TermsOfUseContent: React.FunctionComponent = () => (
               </li>
               <li>
                 <p>
-                  Terms relating to AWS Lambda (
-                  <a href="https://aws.amazon.com/service-terms/">https://aws.amazon.com/service-terms/</a>)
+                  Terms relating to AWS Lambda (<a href={AWS_SERVICE_TERMS_URL}>{AWS_SERVICE_TERMS_URL}</a>)
                 </p>
               </li>
               <li>

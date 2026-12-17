@@ -60,25 +60,21 @@ class CertificateDropZone extends Component<CertificateDropZoneContainerProps, C
 
   render(): ReactNode {
     const handleDrop = (acceptedFiles: File[]) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          // TODO enhance this
-          const json = JSON.parse(reader.result as string);
-          this.handleCertificateChange(json);
-        } catch (e) {
-          this.handleFileError();
-        }
-      };
-      if (acceptedFiles && acceptedFiles.length && acceptedFiles.length > 0)
-        acceptedFiles.map((file: File) => reader.readAsText(file));
+      // Only one certificate can be viewed at a time
+      const [file] = acceptedFiles ?? [];
+      if (!file) return;
+      file
+        .text()
+        .then((text) => this.handleCertificateChange(JSON.parse(text)))
+        // An unreadable or non-JSON file is shown to the user as a file error
+        .catch(() => this.handleFileError());
     };
 
     const isDragEvent = (event: DropEvent): event is DragEvent => (event as DragEvent).dataTransfer !== undefined;
     const isEvent = (event: DropEvent): event is Event => (event as Event).target !== undefined;
     const myCustomFileGetter = async (event: DropEvent) => {
       const files: File[] = [];
-      if (isDragEvent(event) && event.dataTransfer && event.dataTransfer.getData(DEMO_CERT)) {
+      if (isDragEvent(event) && event.dataTransfer?.getData(DEMO_CERT)) {
         const response = await window.fetch(DEMO_CERT);
         const fileBlob = await response.blob();
         const file = new File([fileBlob], "demo.opencert");

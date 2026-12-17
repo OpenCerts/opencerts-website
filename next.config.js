@@ -1,4 +1,4 @@
-const path = require("path");
+const path = require("node:path");
 
 // Dependencies @trustvc/trustvc 2.16 installs nested under its own node_modules (viem and its
 // BigInt-based crypto stack). `transpilePackages` matches by path, so Babel would compile them too
