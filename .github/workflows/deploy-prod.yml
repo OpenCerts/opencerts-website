@@ -15,6 +15,8 @@ jobs:
   wait-for-ci:
     name: Wait for CI
     runs-on: ubuntu-latest
+    # prod only deploys from master: the prod AWS role only trusts runs on master
+    if: github.ref == 'refs/heads/master'
     steps:
       - name: Wait for CI workflow
         uses: lewagon/wait-on-check-action@ccfb013c15c8afb7bf2b7c028fb74dc5a068cccc # v1.3.4
@@ -75,6 +77,9 @@ jobs:
     name: Deploy to S3 (Prod)
     needs: build-prod
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job request a GitHub OIDC token to assume the AWS role
     steps:
       - name: Download build artifact
         uses: actions/download-artifact@v4
@@ -82,11 +87,11 @@ jobs:
           name: static-site-prod
           path: ${{ env.BUILD_DIR }}
 
-      - name: Configure AWS Credentials
+      - name: Configure AWS Credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ secrets.AWS_OPENCERTS_ROLE_ARN_PROD }}
+          role-session-name: opencerts-website-prod-${{ github.run_id }}
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Select target bucket
