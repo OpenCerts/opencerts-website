@@ -48,6 +48,8 @@ jobs:
           NODE_ENV: "production"
           # Build-time envs used in next.config.js
           NET: "mainnet"
+          # Makes the site read the "production" values of feature-toggle.json
+          CONTEXT: "production"
           INFURA_API_KEY_PROVIDER: ${{ secrets.INFURA_API_KEY_PROVIDER }}
           INFURA_API_KEY_RESOLVER: ${{ secrets.INFURA_API_KEY_RESOLVER }}
           ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}

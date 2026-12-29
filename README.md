@@ -75,6 +75,20 @@ E.g:
 NET=mainnet npm run dev
 ```
 
+### Feature toggles
+
+Features can be switched on and off without a release by editing
+`https://s3-ap-southeast-1.amazonaws.com/opencerts.io/feature-toggle.json`. The site reads it on every page load, and
+uses the `production` value when built with `CONTEXT=production` (production deployment), or `development` otherwise.
+
+| Toggle             | Effect                                                             |
+| ------------------ | ------------------------------------------------------------------ |
+| `MIGRATION_BANNER` | Shows the TrustVC migration banner on every page. Off when missing |
+
+```json
+{ "MIGRATION_BANNER": { "development": true, "production": false } }
+```
+
 ### Frameless Viewer
 
 For embedded certificate rendering, we have provided a frameless view located at `/frameless-viewer`
