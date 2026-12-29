@@ -6,6 +6,7 @@ import App from "next/app";
 import { DefaultSeo } from "next-seo";
 import React from "react";
 import { useDispatch } from "react-redux";
+import { MigrationBannerContainer } from "../src/components/MigrationBanner";
 import { DEFAULT_SEO, ENVIRONMENT } from "../src/config";
 import { updateFeatureToggles } from "../src/reducers/featureToggle.slice";
 import { wrapper } from "../src/store";
@@ -20,6 +21,8 @@ const FeatureFlagLoader: React.FunctionComponent<{
       const featureToggle = await window
         .fetch("https://s3-ap-southeast-1.amazonaws.com/opencerts.io/feature-toggle.json", {
           method: "GET",
+          // The file has no Cache-Control header: always revalidate so that a toggle change reaches returning visitors
+          cache: "no-cache",
         })
         .then((response) => response.json());
       dispatch(updateFeatureToggles(mapValues(featureToggle, ENVIRONMENT)));
@@ -35,6 +38,7 @@ class MyApp extends App {
     return (
       <FeatureFlagLoader>
         <DefaultSeo {...DEFAULT_SEO} />
+        <MigrationBannerContainer />
         <Component {...pageProps} />
       </FeatureFlagLoader>
     );
